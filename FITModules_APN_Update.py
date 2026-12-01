@@ -267,12 +267,16 @@ def main() -> None:
         # Step 4: Zip contents inside the base version folder into the .zip file
         print("\n[STEP 4] Zipping contents of base version folder...")
         zip_module_contents(temp_folder, config)
-        
+
         # Step 5: Export everything from temp directory to output_dir/FITModules
         print("\n[STEP 5] Exporting files to output directory...")
         final_output_path = export_to_output_dir(temp_folder, config)
 
         print(f"\n[SUCCESS] All steps complete! Output located at: {final_output_path}")
+        
+        # Cleanup: Remove the temporary folder
+        shutil.rmtree(temp_folder)
+        print(f"[CLEANUP] Removed temporary directory: {temp_folder}")
 
     except Exception as e:
         print(f"\n[ERROR] {e}", file=sys.stderr)
