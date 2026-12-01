@@ -13,8 +13,9 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "FITModules Creation Tool: Reads a JSON configuration file containing "
-            "module info and APN paths, then stages all available FIT module files "
-            "from the source directory into a temporary working directory."
+            "module info, APN paths, and output directory, stages module files, "
+            "cleans up zip, updates documentation PDFs, recreates the module zip archive, "
+            "and exports the final results to the output directory."
         ),
         epilog=(
             "Example usage:\n"
@@ -30,7 +31,7 @@ def parse_arguments() -> argparse.Namespace:
         help=(
             "Path to the input .json configuration file containing 'module_info' "
             "(with 'name' and 'version'), 'APN' (with 'english' and 'japan'), "
-            "and 'source_module_path'."
+            "'source_module_path', and 'output_dir'."
         ),
     )
 
@@ -50,8 +51,8 @@ def load_config(json_path: str) -> dict:
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    # Validate top-level keys
-    required_top_keys = ["source_module_path", "module_info", "APN"]
+    # Validate top-level keys (now including 'output_dir')
+    required_top_keys = ["source_module_path", "module_info", "APN", "output_dir"]
     for key in required_top_keys:
         if key not in data:
             raise KeyError(f"Missing required top-level key in JSON config: '{key}'")
@@ -209,6 +210,34 @@ def zip_module_contents(temp_dir: Path, config: dict) -> None:
                 zipf.write(file_path, arcname)
                 #print(f"[ZIP ADD] {arcname}")
 
+def export_to_output_dir(temp_dir: Path, config: dict) -> Path:
+    """
+    Step 5: Copy everything from the temporary directory into output_dir/FITModules.
+    """
+    output_base = Path(config["output_dir"])
+    final_dest_dir = output_base / "FITModules"
+
+    # Create destination directory if it doesn't exist (clean or overwrite if needed)
+    if final_dest_dir.exists():
+        print(f"[INFO] Output FITModules directory already exists. Cleaning/overwriting: {final_dest_dir}")
+        shutil.rmtree(final_dest_dir)
+    
+    final_dest_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"[EXPORT] Copying temporary contents to: {final_dest_dir}")
+    
+    # Copy all items from temp_dir to final_dest_dir
+    for item in temp_dir.iterdir():
+        dest_item = final_dest_dir / item.name
+        if item.is_dir():
+            shutil.copytree(item, dest_item)
+            print(f"[COPY DIR]  {item.name} -> {dest_item}")
+        else:
+            shutil.copy2(item, dest_item)
+            print(f"[COPY FILE] {item.name} -> {dest_item}")
+
+    return final_dest_dir
+
 def main() -> None:
     args = parse_arguments()
 
@@ -238,8 +267,12 @@ def main() -> None:
         # Step 4: Zip contents inside the base version folder into the .zip file
         print("\n[STEP 4] Zipping contents of base version folder...")
         zip_module_contents(temp_folder, config)
+        
+        # Step 5: Export everything from temp directory to output_dir/FITModules
+        print("\n[STEP 5] Exporting files to output directory...")
+        final_output_path = export_to_output_dir(temp_folder, config)
 
-        print(f"\n[SUCCESS] All steps complete. Working directory: {temp_folder}")
+        print(f"\n[SUCCESS] All steps complete! Output located at: {final_output_path}")
 
     except Exception as e:
         print(f"\n[ERROR] {e}", file=sys.stderr)

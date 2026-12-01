@@ -1,5 +1,6 @@
 {
     "source_module_path": "C:/Users/loc.vo-thanh/Desktop/SVN/FITModules_MP/20270129_1819_DTC_v4_70/FITModules",
+    "output_dir": "./tmp_output",
     "module_info": {
       "name": "dtc",
       "version": "4.70"
