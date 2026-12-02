@@ -16,7 +16,7 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "APN Package Update Tool: Reads a JSON configuration file, extracts the source "
-            "package zip, updates FITModules, updates APN PDFs, and updates SBOM files."
+            "package zip, updates FITModules, updates APN PDFs, and updates SBOM files (json & spdx)."
         ),
         epilog=(
             "Example usage:\n"
@@ -99,6 +99,7 @@ def step_1_and_2_copy_and_unzip(config: dict) -> tuple[Path, Path]:
     print(f"[INFO] Successfully extracted. Target folder path: {extracted_folder}")
     return temp_dir, extracted_folder
 
+
 def step_3_update_fitmodules(extracted_folder: Path, config: dict) -> None:
     """
     Step 3: Update package contents:
@@ -144,6 +145,7 @@ def step_3_update_fitmodules(extracted_folder: Path, config: dict) -> None:
         shutil.rmtree(old_module_folder)
     else:
         print(f"[STEP 3] [INFO] Old module folder not found (skipping deletion): {old_module_folder}")
+
 
 def step_4_update_apn(extracted_folder: Path, config: dict) -> None:
     """
@@ -220,13 +222,9 @@ def step_5_2_get_current_timestamp() -> str:
     return timestamp
 
 
-def step_5_3_update_sbom(extracted_folder: Path, config: dict, timestamp: str, checksum: str) -> None:
+def step_5_3_update_sbom_json(extracted_folder: Path, config: dict, timestamp: str, checksum: str) -> None:
     """
-    Step 5.3: Update SBOM file via strict search-and-replace regex (preserving original file formatting):
-    - 5.3.2.1: "created" field
-    - 5.3.2.2: top-level "name" field (`r_<module>_rx_<version>_sbom`)
-    - 5.3.2.3: "documentNamespace" field (`https://www.renesas.com/spdx/r_<module>_rx_<version>`)
-    - 5.3.2.4: package-specific fields (`checksumValue`, package `name`, `packageFileName`, `versionInfo`)
+    Step 5.3: Update SBOM JSON file via strict search-and-replace regex.
     """
     module_name = str(config["module_info"]["name"]).strip()
     module_version = str(config["module_info"]["version"]).strip()
@@ -240,68 +238,115 @@ def step_5_3_update_sbom(extracted_folder: Path, config: dict, timestamp: str, c
         if sbom_files:
             sbom_path = sbom_files[0]
         else:
-            raise FileNotFoundError(f"SBOM JSON file not found in extracted folder: {sbom_filename}")
+            raise FileNotFoundError(f"SBOM JSON file not found: {sbom_filename}")
 
-    print(f"\n[STEP 5.3] Updating SBOM file via search-and-replace: {sbom_path.name}")
+    print(f"\n[STEP 5.3] Updating SBOM JSON file via search-and-replace: {sbom_path.name}")
     
-    # Read file content as text to preserve strict format via search and replace
     with open(sbom_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    # 1. Step 5.3.2.1: Update "created" field
+    # 1. Update "created" field
     created_pattern = r'("created"\s*:\s*")[^"]*(")'
     content, count = re.subn(created_pattern, rf'\g<1>{timestamp}\g<2>', content)
     print(f"[STEP 5.3.2.1] Updated 'created' field (matches replaced: {count})")
 
-    # 2. Step 5.3.2.2: Update top-level document "name" field -> r_<module>_rx_<version>_sbom
+    # 2. Update top-level document "name" field
     expected_doc_name = f"r_{module_name}_rx_v{module_version}_sbom"
-    # Target the first occurrence of name (document name) which ends with _sbom
     doc_name_pattern = r'("name"\s*:\s*")[^"]*_sbom(")'
     content, count = re.subn(doc_name_pattern, rf'\g<1>{expected_doc_name}\g<2>', content, count=1)
     print(f"[STEP 5.3.2.2] Updated document 'name' field to '{expected_doc_name}' (matches replaced: {count})")
 
-    # 3. Step 5.3.2.3: Update "documentNamespace" field -> https://www.renesas.com/spdx/r_<module>_rx_<version>
+    # 3. Update "documentNamespace" field
     expected_namespace = f"https://www.renesas.com/spdx/r_{module_name}_rx_v{module_version}"
     namespace_pattern = r'("documentNamespace"\s*:\s*")[^"]*(")'
     content, count = re.subn(namespace_pattern, rf'\g<1>{expected_namespace}\g<2>', content)
     print(f"[STEP 5.3.2.3] Updated 'documentNamespace' field to '{expected_namespace}' (matches replaced: {count})")
 
-    # 4. Step 5.3.2.4: Update package-specific fields inside packages block using search and replace
-    # 4.1: Update package checksumValue
+    # 4. Update package-specific fields
     checksum_pattern = r'("algorithm"\s*:\s*"SHA256"\s*,\s*"checksumValue"\s*:\s*")[^"]*(")'
     content, count = re.subn(checksum_pattern, rf'\g<1>{checksum}\g<2>', content)
     print(f"[STEP 5.3.2.4.1] Updated package 'checksumValue' (matches replaced: {count})")
 
-    # 4.2: Update package "name" -> r_<module>_rx_<version> (second occurrence of name)
     expected_pkg_name = f"r_{module_name}_rx_v{module_version}"
-    # Using a targeted regex to find "name" inside the packages block or matching the specific pattern
-    pkg_name_pattern = r'("name"\s*:\s*")[^"]*"(?!.*"name"\s*:\s*"[^"]*_sbom")'
-    # Alternatively, replace the second name occurrence safely
-    def replace_pkg_name(match):
-        return match.group(1) + expected_pkg_name + '"'
-    
-    # We can match specifically the package name row by context or occurrence
-    # Let's use a robust context regex for package name: `"licenseDeclared" : "BSD-3-Clause",\s*"name" : "..."`
     context_pkg_name_pattern = r'("licenseDeclared"\s*:\s*"[^"]*"\s*,\s*"name"\s*:\s*")[^"]*(")'
     content, count = re.subn(context_pkg_name_pattern, rf'\g<1>{expected_pkg_name}\g<2>', content)
     print(f"[STEP 5.3.2.4.2] Updated package 'name' to '{expected_pkg_name}' (matches replaced: {count})")
 
-    # 4.3: Update package "packageFileName" -> r_<module>_rx_<version>.zip
     expected_filename = f"r_{module_name}_rx_v{module_version}.zip"
     filename_pattern = r'("packageFileName"\s*:\s*")[^"]*(")'
     content, count = re.subn(filename_pattern, rf'\g<1>{expected_filename}\g<2>', content)
     print(f"[STEP 5.3.2.4.3] Updated 'packageFileName' to '{expected_filename}' (matches replaced: {count})")
 
-    # 4.4: Update package "versionInfo" -> v<version>
     expected_version_info = f"v{module_version}"
     version_info_pattern = r'("versionInfo"\s*:\s*")[^"]*(")'
     content, count = re.subn(version_info_pattern, rf'\g<1>{expected_version_info}\g<2>', content)
     print(f"[STEP 5.3.2.4.4] Updated 'versionInfo' to '{expected_version_info}' (matches replaced: {count})")
 
-    # Write updated content back preserving exact strict format
     with open(sbom_path, "w", encoding="utf-8") as f:
         f.write(content)
-    print(f"[INFO] Successfully updated SBOM file via strict search-and-replace: {sbom_path.name}")
+    print(f"[INFO] Successfully updated SBOM JSON file: {sbom_path.name}")
+
+
+def step_5_4_update_sbom_spdx(extracted_folder: Path, config: dict, timestamp: str, checksum: str) -> None:
+    """
+    Step 5.4: Update SBOM SPDX file located at the root of the extracted folder via strict search-and-replace regex.
+    """
+    module_name = str(config["module_info"]["name"]).strip()
+    module_version = str(config["module_info"]["version"]).strip()
+
+    spdx_filename = f"r_{module_name}_rx_v{module_version}_sbom.spdx"
+    spdx_path = extracted_folder / spdx_filename  # Located at the root of extracted folder
+
+    if not spdx_path.exists() or not spdx_path.is_file():
+        spdx_files = list(extracted_folder.glob("*sbom.spdx"))
+        if spdx_files:
+            spdx_path = spdx_files[0]
+        else:
+            raise FileNotFoundError(f"SBOM SPDX file not found: {spdx_filename}")
+
+    print(f"\n[STEP 5.4] Updating SBOM SPDX file via search-and-replace: {spdx_path.name}")
+    
+    with open(spdx_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # 1. Update DocumentNamespace
+    expected_namespace = f"https://www.renesas.com/spdx/r_{module_name}_rx_v{module_version}"
+    content, count = re.subn(r'(DocumentNamespace:\s*)[^\r\n]+', rf'\g<1>{expected_namespace}', content)
+    print(f"[STEP 5.4.1] Updated DocumentNamespace to '{expected_namespace}' (matches replaced: {count})")
+
+    # 2. Update DocumentName
+    expected_doc_name = f"r_{module_name}_rx_v{module_version}_sbom"
+    content, count = re.subn(r'(DocumentName:\s*)[^\r\n]+', rf'\g<1>{expected_doc_name}', content)
+    print(f"[STEP 5.4.2] Updated DocumentName to '{expected_doc_name}' (matches replaced: {count})")
+
+    # 3. Update Created timestamp
+    content, count = re.subn(r'(Created:\s*)[^\r\n]+', rf'\g<1>{timestamp}', content)
+    print(f"[STEP 5.4.3] Updated Created timestamp to '{timestamp}' (matches replaced: {count})")
+
+    # 4. Update PackageName
+    expected_pkg_name = f"r_{module_name}_rx_v{module_version}"
+    content, count = re.subn(r'(PackageName:\s*)[^\r\n]+', rf'\g<1>{expected_pkg_name}', content)
+    print(f"[STEP 5.4.4] Updated PackageName to '{expected_pkg_name}' (matches replaced: {count})")
+
+    # 5. Update PackageVersion
+    expected_pkg_version = f"v{module_version}"
+    content, count = re.subn(r'(PackageVersion:\s*)[^\r\n]+', rf'\g<1>{expected_pkg_version}', content)
+    print(f"[STEP 5.4.5] Updated PackageVersion to '{expected_pkg_version}' (matches replaced: {count})")
+
+    # 6. Update PackageFileName
+    expected_pkg_filename = f"r_{module_name}_rx_v{module_version}.zip"
+    content, count = re.subn(r'(PackageFileName:\s*)[^\r\n]+', rf'\g<1>{expected_pkg_filename}', content)
+    print(f"[STEP 5.4.6] Updated PackageFileName to '{expected_pkg_filename}' (matches replaced: {count})")
+
+    # 7. Update PackageChecksum
+    expected_checksum = f"SHA256: {checksum}"
+    content, count = re.subn(r'(PackageChecksum:\s*)[^\r\n]+', rf'\g<1>{expected_checksum}', content)
+    print(f"[STEP 5.4.7] Updated PackageChecksum to 'SHA256: {checksum}' (matches replaced: {count})")
+
+    with open(spdx_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"[INFO] Successfully updated SBOM SPDX file: {spdx_path.name}")
+
 
 
 def main() -> None:
@@ -334,10 +379,13 @@ def main() -> None:
         sha256_result = step_5_1_calculate_sha256(extracted_folder, config)
         timestamp_result = step_5_2_get_current_timestamp()
 
-        # Execute Step 5.3: Update SBOM fields via strict search and replace
-        step_5_3_update_sbom(extracted_folder, config, timestamp_result, sha256_result)
+        # Execute Step 5.3: Update SBOM JSON file
+        step_5_3_update_sbom_json(extracted_folder, config, timestamp_result, sha256_result)
 
-        print(f"\n[SUCCESS] Steps 1 through 5.3.2.4 completed successfully using strict search and replace!")
+        # Execute Step 5.4: Update SBOM SPDX file
+        step_5_4_update_sbom_spdx(extracted_folder, config, timestamp_result, sha256_result)
+
+        print(f"\n[SUCCESS] Steps 1 through 5.4 completed successfully!")
         print(f"Temporary work directory : {temp_folder}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")
