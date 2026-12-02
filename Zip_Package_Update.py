@@ -3,6 +3,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -221,8 +222,10 @@ def step_5_2_get_current_timestamp() -> str:
 
 def step_5_3_update_sbom(extracted_folder: Path, config: dict, timestamp: str) -> None:
     """
-    Step 5.3: Update SBOM files.
-    - 5.3.2.1: Update "created" field with the timestamp from Step 5.2.
+    Step 5.3: Update SBOM files via search and replace.
+    - 5.3.2.1: Update "created" field.
+    - 5.3.2.2: Update "name" field (`r_<module>_rx_<version>_sbom`).
+    - 5.3.2.3: Update "documentNamespace" field (`https://www.renesas.com/spdx/r_<module>_rx_<version>`).
     """
     module_name = str(config["module_info"]["name"]).strip()
     module_version = str(config["module_info"]["version"]).strip()
@@ -244,21 +247,41 @@ def step_5_3_update_sbom(extracted_folder: Path, config: dict, timestamp: str) -
     with open(sbom_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    # Step 5.3.2.1: Update "created" field using output of step 5.2
-    # We look for the "created" key inside creationInfo block
-    import re
-    # Pattern to match: "created" : "<timestamp>"
+    # 1. Update "created" field (Step 5.3.2.1)
     created_pattern = r'("created"\s*:\s*")[^"]*(")'
-    new_content, count = re.subn(created_pattern, rf'\g<1>{timestamp}\g<2>', content)
-
-    if count > 0:
+    content, count_created = re.subn(created_pattern, rf'\g<1>{timestamp}\g<2>', content)
+    if count_created > 0:
         print(f"[STEP 5.3.2.1] Updated 'created' field to: {timestamp}")
     else:
-        print(f"[WARNING] Could not find 'created' field pattern in {sbom_path.name}")
+        print(f"[WARNING] Could not find 'created' field pattern.")
+
+    # 2. Update "name" field (Step 5.3.2.2) -> r_<module>_rx_<version>_sbom
+    expected_name = f"r_{module_name}_rx_v{module_version}_sbom"
+    name_pattern = r'("name"\s*:\s*")[^"]*("_sbom")'
+    content, count_name = re.subn(name_pattern, rf'\g<1>{expected_name}\g<2>', content)
+    if count_name > 0:
+        print(f"[STEP 5.3.2.2] Updated 'name' field to: {expected_name}")
+    else:
+        # Fallback general name string match if exact pattern differs
+        name_pattern_general = r'("name"\s*:\s*")[^"]*(")'
+        content, count_name = re.subn(name_pattern_general, rf'\g<1>{expected_name}\g<2>', content, count=1)
+        if count_name > 0:
+            print(f"[STEP 5.3.2.2] Updated 'name' field (general) to: {expected_name}")
+        else:
+            print(f"[WARNING] Could not find 'name' field pattern.")
+
+    # 3. Update "documentNamespace" field (Step 5.3.2.3) -> https://www.renesas.com/spdx/r_<module>_rx_<version>
+    expected_namespace = f"https://www.renesas.com/spdx/r_{module_name}_rx_v{module_version}"
+    namespace_pattern = r'("documentNamespace"\s*:\s*")[^"]*(")'
+    content, count_ns = re.subn(namespace_pattern, rf'\g<1>{expected_namespace}\g<2>', content)
+    if count_ns > 0:
+        print(f"[STEP 5.3.2.3] Updated 'documentNamespace' field to: {expected_namespace}")
+    else:
+        print(f"[WARNING] Could not find 'documentNamespace' field pattern.")
 
     # Write updated content back
     with open(sbom_path, "w", encoding="utf-8") as f:
-        f.write(new_content)
+        f.write(content)
     print(f"[INFO] Successfully updated SBOM file: {sbom_path.name}")
 
 
@@ -292,10 +315,10 @@ def main() -> None:
         sha256_result = step_5_1_calculate_sha256(extracted_folder, config)
         timestamp_result = step_5_2_get_current_timestamp()
 
-        # Execute Step 5.3.2.1: Update SBOM "created" field
+        # Execute Step 5.3: Update SBOM fields ("created", "name", "documentNamespace")
         step_5_3_update_sbom(extracted_folder, config, timestamp_result)
 
-        print(f"\n[SUCCESS] Steps 1 through 5.3.2.1 completed successfully!")
+        print(f"\n[SUCCESS] Steps 1 through 5.3.2.3 completed successfully!")
         print(f"Temporary work directory : {temp_folder}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")
