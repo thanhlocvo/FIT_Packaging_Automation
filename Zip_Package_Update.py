@@ -219,6 +219,49 @@ def step_5_2_get_current_timestamp() -> str:
     return timestamp
 
 
+def step_5_3_update_sbom(extracted_folder: Path, config: dict, timestamp: str) -> None:
+    """
+    Step 5.3: Update SBOM files.
+    - 5.3.2.1: Update "created" field with the timestamp from Step 5.2.
+    """
+    module_name = str(config["module_info"]["name"]).strip()
+    module_version = str(config["module_info"]["version"]).strip()
+
+    sbom_filename = f"r_{module_name}_rx_v{module_version}_sbom.json"
+    sbom_path = extracted_folder / sbom_filename
+
+    if not sbom_path.exists() or not sbom_path.is_file():
+        # Fallback search if exact name casing/format differs slightly
+        sbom_files = list(extracted_folder.glob("*sbom.json"))
+        if sbom_files:
+            sbom_path = sbom_files[0]
+        else:
+            raise FileNotFoundError(f"SBOM JSON file not found in extracted folder: {sbom_filename}")
+
+    print(f"\n[STEP 5.3] Updating SBOM file: {sbom_path.name}")
+    
+    # Read file content as text to preserve strict format via search and replace
+    with open(sbom_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Step 5.3.2.1: Update "created" field using output of step 5.2
+    # We look for the "created" key inside creationInfo block
+    import re
+    # Pattern to match: "created" : "<timestamp>"
+    created_pattern = r'("created"\s*:\s*")[^"]*(")'
+    new_content, count = re.subn(created_pattern, rf'\g<1>{timestamp}\g<2>', content)
+
+    if count > 0:
+        print(f"[STEP 5.3.2.1] Updated 'created' field to: {timestamp}")
+    else:
+        print(f"[WARNING] Could not find 'created' field pattern in {sbom_path.name}")
+
+    # Write updated content back
+    with open(sbom_path, "w", encoding="utf-8") as f:
+        f.write(new_content)
+    print(f"[INFO] Successfully updated SBOM file: {sbom_path.name}")
+
+
 def main() -> None:
     args = parse_arguments()
 
@@ -235,7 +278,7 @@ def main() -> None:
         print(f"  - English APN Path   : {config['APN']['english']}")
         print(f"  - Japan APN Path     : {config['APN']['japan']}")
 
-        # Execute Steps 1 & 2 only
+        # Execute Steps 1 & 2: Copy and Unzip
         temp_folder, extracted_folder = step_1_and_2_copy_and_unzip(config)
 
         # Execute Step 3: Update FITModules & Delete old version folder
@@ -249,7 +292,10 @@ def main() -> None:
         sha256_result = step_5_1_calculate_sha256(extracted_folder, config)
         timestamp_result = step_5_2_get_current_timestamp()
 
-        print(f"\n[SUCCESS] Steps 1 through 5.2 completed successfully!")
+        # Execute Step 5.3.2.1: Update SBOM "created" field
+        step_5_3_update_sbom(extracted_folder, config, timestamp_result)
+
+        print(f"\n[SUCCESS] Steps 1 through 5.3.2.1 completed successfully!")
         print(f"Temporary work directory : {temp_folder}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")
