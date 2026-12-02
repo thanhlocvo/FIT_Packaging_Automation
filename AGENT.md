@@ -74,9 +74,12 @@
              1. "created" : "2026-09-18T03:56:44Z" Update this field by using output of step 5.2
              2. "name" : "r_dtc_rx_v4.70_sbom", this field have this pattern: `r_<module>_rx_<version>_sbom`. Make sure `<module>` match `module_info.name` and replace `<version>` by `module_info.version` 
              3. "documentNamespace" : "https://www.renesas.com/spdx/r_dtc_rx_v4.70", this field have this pattern: `https://www.renesas.com/spdx/r_<module>_rx_<version>_sbom`. Make sure `<module>` match `module_info.name` and replace `<version>` by `module_info.version`
-             4. "packageFileName" : "r_dtc_rx_v4.70.zip"
-             5. "versionInfo" : "v4.70"
-             6. "checksumValue" : "36024efc24f35018ac749b69c89471b010e076edbb235dc8e53f5c82093d6cb6" Update this field by using output of step 5.1
+             4. "packages":
+                1. "checksumValue" : "36024efc24f35018ac749b69c89471b010e076edbb235dc8e53f5c82093d6cb6" Update this field by using output of step 5.1
+                2. "name" : "r_dtc_rx_v4.70"
+                3. "packageFileName" : "r_dtc_rx_v4.70.zip"
+                4. "versionInfo" : "v4.70"
+
           3. File content for reference:
             ```json
             {
@@ -117,4 +120,37 @@
             }
             ```
        4. Update `./r01an1819xx0470-rx-dtc-dmac2/FITModules/r_dtc_rx_V4.70_sbom.spdx`
+          1. Requirement and step same as 5.3 but applied for `./r01an1819xx0470-rx-dtc-dmac2/FITModules/r_dtc_rx_V4.70_sbom.spdx`
+          2. File content for reference:
+            ```
+            SPDXVersion: SPDX-2.3
+            DataLicense: CC0-1.0
+            DocumentNamespace: https://www.renesas.com/spdx/r_dtc_rx_v4.70
+            DocumentName: r_dtc_rx_v4.70_sbom
+            SPDXID: SPDXRef-DOCUMENT
+
+            ## Creation Information
+            Creator: Organization: Renesas Electronics Corporation
+            Created: 2026-09-18T03:56:44Z
+            LicenseListVersion: 3.27
+
+            ## Relationships
+            Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-package-r-dtc-rx
+
+            ## Package Information
+            PackageName: r_dtc_rx_v4.70
+            SPDXID: SPDXRef-package-r-dtc-rx
+            PackageVersion: v4.70
+            PackageFileName: r_dtc_rx_v4.70.zip
+            PackageSupplier: Organization: Renesas Electronics
+            PackageOriginator: Organization: Renesas Electronics
+            PackageDownloadLocation: https://www.renesas.com/document/scd/rx-family-dtc-module-using-firmware-integration-technology
+            PackageChecksum: SHA256: 36024efc24f35018ac749b69c89471b010e076edbb235dc8e53f5c82093d6cb6
+            PackageHomePage: https://www.renesas.com/software-tool/fit
+            PackageLicenseConcluded: BSD-3-Clause
+            PackageLicenseDeclared: BSD-3-Clause
+            PackageCopyrightText: <text>Renesas Electronics Corporation. All rights reserved.</text>
+            PackageDescription: <text>See the documentation included in the package.</text>
+            FilesAnalyzed: false
+            ```
    6.  Rezip the package
