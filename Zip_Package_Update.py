@@ -10,13 +10,16 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+# Import the premade validation module for Step 6
+import SBOM_Validate
+
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
         description=(
             "APN Package Update Tool: Reads a JSON configuration file, extracts the source "
-            "package zip, updates FITModules, updates APN PDFs, and updates SBOM files (json & spdx)."
+            "package zip, updates FITModules, updates APN PDFs, updates SBOM files, and validates them."
         ),
         epilog=(
             "Example usage:\n"
@@ -224,7 +227,7 @@ def step_5_2_get_current_timestamp() -> str:
 
 def step_5_3_update_sbom_json(extracted_folder: Path, config: dict, timestamp: str, checksum: str) -> None:
     """
-    Step 5.3: Update SBOM JSON file via strict search-and-replace regex.
+    Step 5.3: Update SBOM JSON file located at the root via strict search-and-replace regex.
     """
     module_name = str(config["module_info"]["name"]).strip()
     module_version = str(config["module_info"]["version"]).strip()
@@ -233,7 +236,6 @@ def step_5_3_update_sbom_json(extracted_folder: Path, config: dict, timestamp: s
     sbom_path = extracted_folder / sbom_filename
 
     if not sbom_path.exists() or not sbom_path.is_file():
-        # Fallback search if exact name casing/format differs slightly
         sbom_files = list(extracted_folder.glob("*sbom.json"))
         if sbom_files:
             sbom_path = sbom_files[0]
@@ -289,13 +291,13 @@ def step_5_3_update_sbom_json(extracted_folder: Path, config: dict, timestamp: s
 
 def step_5_4_update_sbom_spdx(extracted_folder: Path, config: dict, timestamp: str, checksum: str) -> None:
     """
-    Step 5.4: Update SBOM SPDX file located at the root of the extracted folder via strict search-and-replace regex.
+    Step 5.4: Update SBOM SPDX file located at the root via strict search-and-replace regex.
     """
     module_name = str(config["module_info"]["name"]).strip()
     module_version = str(config["module_info"]["version"]).strip()
 
     spdx_filename = f"r_{module_name}_rx_v{module_version}_sbom.spdx"
-    spdx_path = extracted_folder / spdx_filename  # Located at the root of extracted folder
+    spdx_path = extracted_folder / spdx_filename
 
     if not spdx_path.exists() or not spdx_path.is_file():
         spdx_files = list(extracted_folder.glob("*sbom.spdx"))
@@ -348,6 +350,41 @@ def step_5_4_update_sbom_spdx(extracted_folder: Path, config: dict, timestamp: s
     print(f"[INFO] Successfully updated SBOM SPDX file: {spdx_path.name}")
 
 
+def step_6_check_sbom(extracted_folder: Path, config: dict, debug: bool = False) -> None:
+    """
+    Step 6: Check SBOM files using the imported SBOM_Validate module.
+    - Validates both JSON and SPDX Tag-Value SBOM files.
+    - Runs NTIA conformance checks.
+    - Uses output_dir/SBOM_validate_capture as sbom_result_image_dir.
+    """
+    module_name = str(config["module_info"]["name"]).strip()
+    module_version = str(config["module_info"]["version"]).strip()
+
+    sbom_json_filename = f"r_{module_name}_rx_v{module_version}_sbom.json"
+    sbom_spdx_filename = f"r_{module_name}_rx_v{module_version}_sbom.spdx"
+
+    sbom_json_path = str(extracted_folder / sbom_json_filename)
+    sbom_spdx_path = str(extracted_folder / sbom_spdx_filename)
+    
+    # Set sbom_result_image_dir to output_dir/SBOM_validate_capture
+    output_dir = Path(config["dir_output"])
+    sbom_result_image_dir = str(output_dir / "SBOM_validate_capture")
+
+    print(f"\n[STEP 6] Checking SBOM files using SBOM_Validate module...")
+    print(f"  - JSON SBOM Path     : {sbom_json_path}")
+    print(f"  - SPDX SBOM Path     : {sbom_spdx_path}")
+    print(f"  - Result Image Dir   : {sbom_result_image_dir}")
+
+    # 1. Run validation check
+    print("\n--- Running validate_sbom ---")
+    SBOM_Validate.validate_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=debug)
+
+    # 2. Run NTIA conformance check
+    print("\n--- Running conformance_check_sbom ---")
+    SBOM_Validate.conformance_check_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=debug)
+    
+    print(f"[SUCCESS] Step 6: SBOM validation and conformance checks passed successfully![cite: 1]")
+
 
 def main() -> None:
     args = parse_arguments()
@@ -385,7 +422,10 @@ def main() -> None:
         # Execute Step 5.4: Update SBOM SPDX file
         step_5_4_update_sbom_spdx(extracted_folder, config, timestamp_result, sha256_result)
 
-        print(f"\n[SUCCESS] Steps 1 through 5.4 completed successfully!")
+        # Execute Step 6: Validate and check conformance of SBOM files
+        step_6_check_sbom(extracted_folder, config, debug=True)
+
+        print(f"\n[SUCCESS] All steps (1 through 6) completed successfully!")
         print(f"Temporary work directory : {temp_folder}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")

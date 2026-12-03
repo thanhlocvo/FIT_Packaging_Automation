@@ -16,8 +16,8 @@ def validate_sbom(sbom_json_path: str, sbom_spdx_path: str, sbom_result_image_di
     os.makedirs(sbom_result_image_dir, exist_ok=True)
 
     files_to_validate = [
-        ("JSON SBOM", sbom_json_path, "sbom_json.png"),
-        ("SPDX Tag-Value SBOM", sbom_spdx_path, "sbom_spdx.png")
+        ("JSON SBOM", sbom_json_path, "validate_sbom_json.png"),
+        ("SPDX Tag-Value SBOM", sbom_spdx_path, "validate_sbom_spdx.png")
     ]
 
     with sync_playwright() as playwright:
