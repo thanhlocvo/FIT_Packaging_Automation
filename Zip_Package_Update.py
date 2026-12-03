@@ -19,7 +19,8 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "APN Package Update Tool: Reads a JSON configuration file, extracts the source "
-            "package zip, updates FITModules, updates APN PDFs, updates SBOM files, and validates them."
+            "package zip, updates FITModules, updates APN PDFs, updates SBOM files, validates them, "
+            "re-zips the package, and exports it to the output directory."
         ),
         epilog=(
             "Example usage:\n"
@@ -386,6 +387,43 @@ def step_6_check_sbom(extracted_folder: Path, config: dict, debug: bool = False)
     print(f"[SUCCESS] Step 6: SBOM validation and conformance checks passed successfully![cite: 1]")
 
 
+def step_7_and_8_rezip_and_export(temp_dir: Path, extracted_folder: Path, config: dict) -> Path:
+    """
+    Step 7: Remove old zip package in temp work dir, rezip the package from extracted_folder.
+    Step 8: Copy the newly updated zip package to dir_output.
+    """
+    zip_source_path = Path(config["path_zip_package"])
+    output_dir = Path(config["dir_output"])
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"\n[STEP 7] Re-zipping package from: {extracted_folder.name}")
+    
+    # 1. Remove old zip package(s) inside temp work dir
+    for old_zip in temp_dir.glob("*.zip"):
+        print(f"[REMOVE OLD ZIP] Deleting old zip: {old_zip.name}")
+        old_zip.unlink()
+
+    # 2. Create the new zip file archive using shutil.make_archive
+    # Note: make_archive appends '.zip' automatically to the base_name
+    archive_base_path = temp_dir / extracted_folder.name
+    shutil.make_archive(
+        base_name=str(archive_base_path),
+        format='zip',
+        root_dir=str(extracted_folder.parent),
+        base_dir=str(extracted_folder.name)
+    )
+    new_zip_path = Path(f"{archive_base_path}.zip")
+    print(f"[INFO] Successfully created new zip package: {new_zip_path.name}")
+
+    # Step 8: Copy updated zip package to output_dir
+    print(f"\n[STEP 8] Copying updated zip package to output directory: {output_dir}")
+    dest_final_zip = output_dir / new_zip_path.name
+    shutil.copy2(new_zip_path, dest_final_zip)
+    print(f"[SUCCESS] Exported final package to: {dest_final_zip}")
+
+    return dest_final_zip
+
+
 def main() -> None:
     args = parse_arguments()
 
@@ -425,8 +463,12 @@ def main() -> None:
         # Execute Step 6: Validate and check conformance of SBOM files
         step_6_check_sbom(extracted_folder, config, debug=True)
 
-        print(f"\n[SUCCESS] All steps (1 through 6) completed successfully!")
+        # Execute Steps 7 & 8: Re-zip package and copy to output directory
+        final_zip_output = step_7_and_8_rezip_and_export(temp_folder, extracted_folder, config)
+
+        print(f"\n[SUCCESS] All steps (1 through 8) completed successfully!")
         print(f"Temporary work directory : {temp_folder}")
+        print(f"Final Exported Package   : {final_zip_output}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")
 
