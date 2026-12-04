@@ -121,7 +121,8 @@ def export_svn_file(svn_link: str, revision, output_path: Path) -> Path:
 
 def compare_pdf_with_draftable(page, base_pdf_path: Path, modified_pdf_path: Path) -> str:
     """
-    Automates Draftable to upload base and modified PDFs and retrieve the comparison link.
+    Automates Draftable to upload base and modified PDFs, waits for the result workspace to render, 
+    and retrieves the final comparison URL.
     """
     logger.info("Navigating to Draftable comparison tool...")
     page.goto("https://www.draftable.com/compare", wait_until="networkidle")
@@ -144,14 +145,15 @@ def compare_pdf_with_draftable(page, base_pdf_path: Path, modified_pdf_path: Pat
     logger.info("Clicking Compare...")
     compare_button.click()
 
-    logger.info("Waiting for comparison result URL...")
+    logger.info("Waiting for comparison workspace to render...")
     try:
-        page.wait_for_url(re.compile(r".*/viewer/.*|.*/comparison/.*|.*/view/.*"), timeout=60000)
-    except Exception:
-        page.wait_for_load_state("networkidle", timeout=60000)
+        page.locator("div[data-testid=\"workspace\"]").wait_for(state="visible", timeout=60000)
+    except Exception as e:
+        logger.error(f"Timed out waiting for comparison workspace to load: {e}")
+        raise
 
     comparison_url = page.url
-    logger.info(f"Comparison URL retrieved: {comparison_url}")
+    logger.info(f"Comparison URL successfully retrieved: {comparison_url}")
     return comparison_url
 
 
