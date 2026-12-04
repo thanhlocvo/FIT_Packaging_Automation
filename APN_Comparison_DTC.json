@@ -1,0 +1,31 @@
+{
+    "apn_output_dir": "./tmp_output/APN",
+    "apn_input_svn": {
+        "english":
+        {
+            "base": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1819ej0470-rx-dtc-dmac2.pdf",
+                "svn_revision": 36000
+            },
+            "modified": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1819ej0470-rx-dtc-dmac2.pdf",
+                "svn_revision": "latest"
+            }            
+        },
+        "japan":
+        {
+            "base": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1819jj0470-rx-dtc-dmac2.pdf",
+                "svn_revision": 36000
+            },
+            "modified": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1819jj0470-rx-dtc-dmac2.pdf",
+                "svn_revision": "latest"
+            } 
+        }
+    }
+  }
