@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-APN PDF Comparison Tool - Steps 1 & 2
-Automates configuration loading, isolated temp directory setup via tempfile, and SVN file export.
+APN PDF Comparison Tool - Complete Production Script
+Automates configuration loading, isolated temp directory setup via tempfile, 
+SVN file export, Playwright-driven Draftable comparison, and JSON result export.
 """
 
 import argparse
@@ -11,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 import tempfile
+import shutil
+import re
+from playwright.sync_api import sync_playwright, expect
 
 # Configure logging
 logging.basicConfig(
@@ -28,13 +32,18 @@ def parse_arguments() -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Example usage:
-  python compare_apns.py config.json
+  python APN_Comparison.py APN_Comparison_DTC.json
         """
     )
     parser.add_argument(
         "config",
         type=Path,
         help="Path to the JSON configuration file."
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Keep temporary files intact after execution for inspection."
     )
     return parser.parse_args()
 
@@ -110,6 +119,42 @@ def export_svn_file(svn_link: str, revision, output_path: Path) -> Path:
     return output_path
 
 
+def compare_pdf_with_draftable(page, base_pdf_path: Path, modified_pdf_path: Path) -> str:
+    """
+    Automates Draftable to upload base and modified PDFs and retrieve the comparison link.
+    """
+    logger.info("Navigating to Draftable comparison tool...")
+    page.goto("https://www.draftable.com/compare", wait_until="networkidle")
+
+    iframe_locator = page.locator("iframe[title=\"Draftable Document Comparison Tool\"]")
+    expect(iframe_locator).to_be_visible(timeout=10000)
+    iframe = iframe_locator.content_frame
+
+    logger.info(f"Uploading base (older) PDF: {base_pdf_path.name}")
+    iframe.locator("input[type=\"file\"]").first.set_input_files(str(base_pdf_path))
+
+    logger.info(f"Uploading modified (newer) PDF: {modified_pdf_path.name}")
+    iframe.locator("input[type=\"file\"]").first.set_input_files(str(modified_pdf_path))
+
+    # Wait for the Compare button to become active
+    compare_button = iframe.locator("button.compare-button")
+    logger.info("Waiting for the Compare button to become active...")
+    expect(compare_button).not_to_have_attribute("disabled", timeout=15000)
+
+    logger.info("Clicking Compare...")
+    compare_button.click()
+
+    logger.info("Waiting for comparison result URL...")
+    try:
+        page.wait_for_url(re.compile(r".*/viewer/.*|.*/comparison/.*|.*/view/.*"), timeout=60000)
+    except Exception:
+        page.wait_for_load_state("networkidle", timeout=60000)
+
+    comparison_url = page.url
+    logger.info(f"Comparison URL retrieved: {comparison_url}")
+    return comparison_url
+
+
 def main() -> None:
     temp_dir_path = None
     try:
@@ -143,16 +188,45 @@ def main() -> None:
                 export_svn_file(svn_link, svn_revision, target_path)
                 exported_files[lang][version] = target_path
 
-        logger.info("Steps 1 and 2 completed successfully. Exported files:")
-        for lang, versions in exported_files.items():
-            for ver, path in versions.items():
-                logger.info(f"  - {lang} ({ver}): {path}")
+        # Step 3: Compare PDF versions using Playwright & Draftable
+        comparison_results = {}
+        with sync_playwright() as p:
+            # Set headless=False if you want to observe execution visually, True for background execution
+            browser = p.chromium.launch(headless=False)
+            context = browser.new_context()
+            page = context.new_page()
 
-        # Note: In the final script, temp_dir_path contents will be passed to Playwright, 
-        # and cleaned up (or preserved if debug flag enabled) in Step 5.
+            try:
+                for lang in ["english", "japan"]:
+                    logger.info(f"Starting comparison process for language: {lang}")
+                    base_path = exported_files[lang]["base"]
+                    mod_path = exported_files[lang]["modified"]
+                    
+                    link = compare_pdf_with_draftable(page, base_path, mod_path)
+                    comparison_results[f"{lang}_comparison_link"] = link
+            finally:
+                context.close()
+                browser.close()
+
+        # Step 4: Export results to output JSON file
+        output_json_path = final_output_dir / "apn_comparison_results.json"
+        logger.info(f"Writing comparison results to JSON: {output_json_path}")
+        with open(output_json_path, "w", encoding="utf-8") as f:
+            json.dump(comparison_results, f, indent=4)
+
+        logger.info("All steps completed successfully!")
+
+        # Step 5: Resource Hygiene (Clean up temp directory unless --debug flag is active)
+        if not args.debug:
+            logger.info(f"Cleaning up temporary directory: {temp_dir_path}")
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
+        else:
+            logger.info(f"Debug mode enabled. Temporary files preserved at: {temp_dir_path}")
 
     except Exception as e:
         sys.stderr.write(f"Error: {e}\n")
+        if temp_dir_path and temp_dir_path.exists() and not getattr(args, 'debug', False):
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
         sys.exit(1)
 
 
