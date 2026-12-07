@@ -153,4 +153,188 @@
             PackageDescription: <text>See the documentation included in the package.</text>
             FilesAnalyzed: false
             ```
-   6.  Rezip the package
+   6.  Check SBOM files.
+   7.  Remove old zip package in tmp work dir, rezip the package from `./r01an1819xx0470-rx-dtc-dmac2`
+   8.  Copy updated zip package to output_dir
+
+# SBOM validation:
+1. Function input:
+   1. path to sbom.json
+   2. path to sbom.spdx
+   3. path to sbom_result_image_dir
+2. Function, this module will have 2 function:
+   1. Validate
+      1. Link to validate website: https://tools.spdx.org/app/validate/ ; this should be module variable/marcro (dont hardcoded)
+      2. Upload SBOM to web
+      3. Get validate result and check
+      4. Snapshot validate result if passed and store to output_dir name sbom_json.png/sbom_spdx.png respectively
+      5. If not pass any, print error and force stop
+   2. Conformance checker
+      1. Link to validate website: https://tools.spdx.org/app/ntia_checker/ ; this should be module variable/marcro (dont hardcoded)
+      2. Upload SBOM to web
+      3. Get validate result and check
+      4. Snapshot validate result if passed and store to output_dir name sbom_json.png/sbom_spdx.png respectively
+      5. If not pass any, print error and force stop
+   3. Material for playwright:
+      1. Validate:
+        ```html
+        <div class="starter-template">
+        
+        <div id="messages" class="messages" role="status" aria-live="polite"></div>
+
+        <div class="panel panel-default">
+        <div class="panel-heading">
+        <p class="lead">Validate SPDX document</p>
+        </div>
+        <div class="panel-body">
+            <form id="validateform" enctype="multipart/form-data" class="form-horizontal" method="post" aria-label="Validate SPDX document">
+            <input type="hidden" name="csrfmiddlewaretoken" value="Qzk8azFWhziXdrUwkYGlkhfh67JD8uDaqkU2WqpDFIWP1MyXyLXihB4sJ5yBHhgS">
+            <div class="form-narrow" style="text-align:center">
+            <div class="form-group">
+                    <label for="format">File format:</label>
+                        <select name="format" id="format" aria-required="true">
+                            <option value="0" data-value="0" selected="">— Select format —</option>
+                            <option value="JSONLD">V3 JSON-LD</option>
+                            <option value="JSON">V2 JSON</option>
+                            <option value="RDFXML">V2 RDF/XML</option>
+                            <option value="TAG">V2 Tag/Value</option>
+                            <option value="XLS">V2 XLS Spreadsheet</option>
+                            <option value="XLSX">V2 XLSX Spreadsheet</option>
+                            <option value="XML">V2 XML</option>
+                            <option value="YAML">V2 YAML</option>
+                </select>
+                </div>
+            </div>
+                <div id="drop-area" class="container" role="region" aria-label="File upload area">
+                <p id="drop-instructions">Upload SPDX document using the button or by dragging and dropping onto the dashed region</p>
+                <input type="file" id="file" onchange="handleFiles(this.files)" aria-label="Select SPDX document" aria-describedby="drop-instructions">
+                <label class="button" for="file">Select file</label>
+                <div class="file-name" aria-live="polite" aria-atomic="true"><b>Selected file:</b> r_dtc_rx_v4.70_sbom.json</div>
+            </div>
+            </form>
+
+        <p id="warning-msg" hidden=""></p>
+        <button id="validatebutton" name="validatebutton" class="btn btn-md btn-info btn-submit-center" type="button">Validate</button>
+
+        <section id="result-section" class="result-section result-success" role="region" aria-label="Validation result" tabindex="-1">
+            <div id="result-header" class="result-header result-success">
+            <h2 id="result-title" class="result-title">Valid</h2>
+            <button type="button" class="result-close" aria-label="Close result" onclick="hideResult()">×</button>
+            </div>
+            <div id="result-body" class="result-body"><p>This SPDX document is valid.</p></div>
+        </section>
+        </div>
+        </div>
+        <div class="tool-versions-container" style="color:#666; margin-top:1.2em; border-top:1px solid #e0e0e0; padding-top:0.6em; padding-left:20px;">
+        Components used by this tool:
+        <span style="white-space:normal;">
+            <span class="tool-ver-item"><a href="https://github.com/spdx/tools-java">SPDX Java Tools</a>: <span style="color:#0097c4;">2.0.7</span></span>
+            
+            
+            
+        </span>
+        </div>
+        <style>
+        .tool-versions-container, .tool-versions-container * { font-size: 13px !important; }
+        .tool-ver-item { display: inline-block; vertical-align: middle; }
+        .tool-ver-item + .tool-ver-item::before {
+        content: "\B7";
+        display: inline-block;
+        margin: 0 6px;
+        color: #ccc;
+        font-weight: bold;
+        font-size: 1.4em !important;
+        line-height: 1;
+        vertical-align: middle;
+        position: relative;
+        top: -0.1em;
+        }
+        </style>
+
+
+
+            </div>
+        ``` 
+      2. Conformance check
+        ```html
+        <div class="starter-template">
+                
+        <div id="messages" class="messages" role="status" aria-live="polite"></div>
+
+        <div class="panel panel-default">
+        <div class="panel-heading">
+        <p class="lead">Check conformance</p>
+        </div>
+        <div class="panel-body">
+        <form id="checkform" enctype="multipart/form-data" class="form-horizontal" method="post" aria-label="Check SBOM conformance">
+            <input type="hidden" name="csrfmiddlewaretoken" value="rMIsD6jyn3iAogkJ229snPKSJ2BPErxJ1ximpX3fLcWscBYagPqpk9z3m0qNdear">
+            <div class="form-narrow" style="text-align:center">
+            <div class="form-group">
+            <label for="format">File format:</label>
+            <select name="format" id="format" aria-required="true">
+                <option value="0" data-value="0" selected="">— Select format —</option>
+                <option value="SPDX3_JSON">V3 JSON-LD</option>
+                <option value="JSON">V2 JSON</option>
+                <option value="RDFXML">V2 RDF/XML</option>
+                <option value="TAG">V2 Tag/Value</option>
+                <option value="XML">V2 XML Spreadsheet</option>
+            </select>
+            </div>
+            <div class="form-group">
+            <label for="compliance">Compliance standard:</label>
+            <select name="compliance" id="compliance">
+                <option value="ntia" selected="">NTIA Minimum Elements</option>
+                <option value="fsct3-min">CISA 2024 FSCT minimum expected</option>
+            </select>
+            </div>
+            </div>
+            <div id="drop-area" class="container" role="region" aria-label="File upload area">
+            <p id="drop-instructions">Upload SPDX document using the button or by dragging and dropping onto the dashed region</p>
+            <input type="file" id="file" onchange="handleFiles(this.files)" aria-label="Select SPDX document" aria-describedby="drop-instructions">
+            <label class="button" for="file">Select file</label>
+            <div class="file-name" aria-live="polite" aria-atomic="true"><b>Selected file:</b> r_dtc_rx_v4.70_sbom.json</div>
+            </div>
+        </form>
+
+        <p id="warning-msg" hidden=""></p>
+        <button id="checkbutton" name="checkbutton" class="btn btn-md btn-info btn-submit-center" type="button">Check conformance</button>
+
+        <section id="result-section" class="result-section result-success" role="region" aria-label="Conformance check result" tabindex="-1">
+            <div id="result-header" class="result-header result-success">
+            <h2 id="result-title" class="result-title">Check complete</h2>
+            <button type="button" class="result-close" aria-label="Close result" onclick="hideResult()">×</button>
+            </div>
+            <div id="result-body" class="result-body"><div class="res-container"><div class="conformance-res"><h3>NTIA Minimum Elements Conformance Results</h3><p>Conformant: <span class="status-pass">true</span></p><table><caption><strong>Uploaded filename:</strong> r_dtc_rx_v4.70_sbom.json <br><strong>SBOM name:</strong> r_dtc_rx_v4.70_sbom</caption><thead><tr><th scope="col">Requirement</th><th scope="col">Conformant</th></tr></thead><tbody><tr><td>All component names provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>All component versions provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>All component identifiers provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>All component suppliers provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>SBOM author name provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>SBOM creation timestamp provided?</td><td><span class="status-pass">true</span></td></tr><tr><td>Dependency relationships provided?</td><td><span class="status-pass">true</span></td></tr></tbody></table></div></div></div>
+        </section>
+        </div>
+        </div>
+        <div class="tool-versions-container" style="color:#666; margin-top:1.2em; border-top:1px solid #e0e0e0; padding-top:0.6em; padding-left:20px;">
+        Components used by this tool:
+        <span style="white-space:normal;">
+            
+            <span class="tool-ver-item"><a href="https://github.com/spdx/tools-python">SPDX Python Tools</a>: <span style="color:#0097c4;">0.8.5</span></span><span class="tool-ver-item"><a href="https://github.com/spdx/spdx-python-model">SPDX Python Model</a>: <span style="color:#0097c4;">0.0.4</span></span>
+            <span class="tool-ver-item"><a href="https://github.com/spdx/ntia-conformance-checker">NTIA Conformance Checker</a>: <span style="color:#0097c4;">5.0.3</span></span>
+            
+        </span>
+        </div>
+        <style>
+        .tool-versions-container, .tool-versions-container * { font-size: 13px !important; }
+        .tool-ver-item { display: inline-block; vertical-align: middle; }
+        .tool-ver-item + .tool-ver-item::before {
+        content: "\B7";
+        display: inline-block;
+        margin: 0 6px;
+        color: #ccc;
+        font-weight: bold;
+        font-size: 1.4em !important;
+        line-height: 1;
+        vertical-align: middle;
+        position: relative;
+        top: -0.1em;
+        }
+        </style>
+
+
+
+            </div>
+        ``` 

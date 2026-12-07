@@ -24,10 +24,9 @@ def debug_upload(base_pdf: Path, modified_pdf: Path) -> None:
         
         print("Uploading base (older) PDF...")
         # Playwright automatically handles hidden file inputs attached to dropzones
-        iframe.locator("input[type=\"file\"]").nth(0).set_input_files(str(base_pdf))
-        
+        page.locator("iframe[title=\"Draftable Document Comparison Tool\"]").content_frame.locator("input[type=\"file\"]").first.set_input_files(str(base_pdf))
         print("Uploading modified (newer) PDF...")
-        iframe.locator("input[type=\"file\"]").nth(1).set_input_files(str(modified_pdf))
+        page.locator("iframe[title=\"Draftable Document Comparison Tool\"]").content_frame.locator("input[type=\"file\"]").first.set_input_files(str(modified_pdf))
         
         # 3. Wait for the Compare button to become enabled (removing the 'disabled' attribute)
         compare_button = iframe.locator("button.compare-button")
@@ -36,11 +35,6 @@ def debug_upload(base_pdf: Path, modified_pdf: Path) -> None:
         
         print("Clicking Compare...")
         compare_button.click()
-
-        # ---------------------
-        # Keep browser open briefly or uncomment to close
-        # context.close()
-        # browser.close()
 
 
 if __name__ == "__main__":
