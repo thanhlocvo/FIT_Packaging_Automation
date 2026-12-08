@@ -36,7 +36,40 @@
 ## Summary: 
 This script is used to update a FITModules_MP package, example: `reference_material\20270129_1819_DTC_v4_70`
 ## Input:
-.json file contain path to the source:
-* FITModules_MP
-* source FITModule, this folder FITModules
-* source Zip package, this file: r01an1819xx0470-rx-dtc-dmac2.zip
+FITModules_MP_Update.json file contain path to:
+* module_info:
+  * source FITModules_MP folder, see in `./reference_material/20270129_1819_DTC_v4_70`
+  * name: //ex: "dtc"
+  * version: //ex: "4.70"
+  * release_date: //ex: "20270129"
+* source FITModule folder
+* source Zip package, example: r01an1819xx0470-rx-dtc-dmac2.zip
+* readme_info:
+  * FITModule:
+    * svn_link
+    * svn_revision
+  * APN:
+    * svn_link
+    * svn_revision
+  * Demos:
+    * svn_link
+    * svn_revision
+  * Doxygen:
+    * svn_link
+    * svn_revision
+  * Peer_Review_Link
+* output_dir
+## Task to do:
+1. Check if FITModules_MP match module info:
+   1. FITModules_MP name have pattern, for example dtc module 20270129_1819_DTC_v4_70:
+      1. module_info.release_date =  20270129
+      2. module_serial = 1819
+      3. module_info.name = DTC
+      4. module_info.version = v4_70
+   2. At this step, only check module_info.name and module_serial match this, note that module name of the folder is cap, in the input file is not cap.
+2. If step 1 check passed Copy FITModules_MP from input source to temp folder (apply requirement 3), from now on modify on tmp FITModules_MP only
+3. update FITModules folder in source FITModules_MP folder (temp version) by replacing FITModules folder in FITModules_MP folder by FITModule folder in input file.
+4. update zip package. In FITModules_MP, there are one .zip file, the r01an1819xx0470-rx-dtc-dmac2.zip in current example, remove this module and replace with the zip package in input json.
+5. Update Readme.txt: Update every fields in readme.txt follow information provided in json info, note svn_revision in readme_info can accept number value or accept latest, if receive a number, take that number, if receive "latest", get last-changed-revision of the svn link and use that number.
+6. Update FITModule_MP folder name, refer step 1.
+7. Copy updated FITModules_MP from temp folder to output folder.
