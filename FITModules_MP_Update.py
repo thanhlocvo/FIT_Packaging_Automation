@@ -65,6 +65,7 @@ def parse_args() -> argparse.Namespace:
             "Example:\n"
             "  python FITModules_MP_Update.py DTC_Config/FITModules_MP_Update_DTC.json\n"
             "  python FITModules_MP_Update.py DTC_Config/FITModules_MP_Update_DTC.json --debug\n"
+            "  python FITModules_MP_Update.py DTC_Config/FITModules_MP_Update_DTC.json --overwrite\n"
         ),
     )
     parser.add_argument(
@@ -78,6 +79,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Open the temp working directory in the file explorer and wait for "
              "Enter before it is removed (Step 8).",
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace the package folder in dir_output if it already exists "
+             "(Step 7). Without this flag the script stops instead.",
     )
     return parser.parse_args()
 
@@ -464,6 +471,57 @@ def step6_rename_mp_folder(config: dict, tmp_mp_dir: Path, module_serial: str) -
 
 
 # --------------------------------------------------------------------------- #
+# Step 7: Copy updated FITModules_MP to output dir
+# --------------------------------------------------------------------------- #
+def _is_same_or_inside(path: Path, other: Path) -> bool:
+    """True if path is other, or path is inside other."""
+    try:
+        path.resolve().relative_to(other.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def step7_copy_to_output(config: dict, tmp_mp_dir: Path, overwrite: bool) -> Path:
+    """
+    Copy tmp_mp_dir to <dir_output>/<FITModules_MP folder name>.
+    Returns the output package path.
+    """
+    print("[Step 7] Copying updated FITModules_MP to output dir...")
+
+    output_dir = Path(config["dir_output"])
+    dst_mp_dir = output_dir / tmp_mp_dir.name
+
+    # Never overwrite or delete the inputs of this run
+    inputs = {
+        "module_info.dir_FITModules_MP": Path(config["module_info"]["dir_FITModules_MP"]),
+        "dir_FITModules": Path(config["dir_FITModules"]),
+        "path_zip_package": Path(config["path_zip_package"]),
+    }
+    for key, input_path in inputs.items():
+        if _is_same_or_inside(input_path, dst_mp_dir):
+            raise ValueError(
+                f"Output folder {dst_mp_dir.resolve()} would overwrite the input "
+                f"'{key}' ({input_path.resolve()}). Choose another dir_output."
+            )
+
+    if dst_mp_dir.exists():
+        if not overwrite:
+            raise FileExistsError(
+                f"Output folder already exists: {dst_mp_dir.resolve()}\n"
+                f"  Remove it, or run again with --overwrite to replace it."
+            )
+        shutil.rmtree(dst_mp_dir)
+        print(f"  Removed : {dst_mp_dir.resolve()} (--overwrite)")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(tmp_mp_dir, dst_mp_dir)
+    print(f"  Copied  : {tmp_mp_dir}")
+    print(f"       -> : {dst_mp_dir.resolve()}")
+    return dst_mp_dir
+
+
+# --------------------------------------------------------------------------- #
 # Step 8: (debug) Open temp dir in file explorer and wait for Enter
 # --------------------------------------------------------------------------- #
 def step8_open_temp_for_review(tmp_dir: Path) -> None:
@@ -503,7 +561,7 @@ def main() -> None:
         tmp_mp_dir = step6_rename_mp_folder(
             config, tmp_mp_dir, folder_parts["module_serial"]
         )
-        # TODO: Step 7 (copy tmp_mp_dir to output dir)
+        step7_copy_to_output(config, tmp_mp_dir, args.overwrite)
         if args.debug:
             step8_open_temp_for_review(tmp_dir)
     except Exception as exc:  # noqa: BLE001

@@ -2,7 +2,7 @@
   "module_info": {
     "dir_FITModules_MP": "./reference_material/20270129_1819_DTC_v4_70",
     "name": "dtc",
-    "version": "4.70",
+    "version": "4.80",
     "release_date": "20270129"
   },
   "dir_FITModules": "./tmp_output/FITModules",
