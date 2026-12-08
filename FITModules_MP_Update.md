@@ -59,7 +59,7 @@ FITModules_MP_Update.json file contain path to:
     * svn_revision
   * Peer_Review_Link
 * output_dir
-## Task to do:
+## Script task:
 1. Check if FITModules_MP match module info:
    1. FITModules_MP name have pattern, for example dtc module 20270129_1819_DTC_v4_70:
       1. module_info.release_date =  20270129
@@ -72,4 +72,6 @@ FITModules_MP_Update.json file contain path to:
 4. update zip package. In FITModules_MP, there are one .zip file, the r01an1819xx0470-rx-dtc-dmac2.zip in current example, remove this module and replace with the zip package in input json.
 5. Update Readme.txt: Update every fields in readme.txt follow information provided in json info, note svn_revision in readme_info can accept number value or accept latest, if receive a number, take that number, if receive "latest", get last-changed-revision of the svn link and use that number.
 6. Update FITModule_MP folder name, refer step 1.
-7. Copy updated FITModules_MP from temp folder to output folder.
+7. Copy updated FITModules_MP from temp folder to output dir.
+8. Open tmp dir in system explorer for review, this step only for debug, in this step python script open Open tmp dir in system explorer and stop there, waiting for user input (enter) to do next step.
+9. Remove tmp dir after done
