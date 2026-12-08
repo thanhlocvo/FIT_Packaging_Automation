@@ -1,0 +1,31 @@
+{
+    "apn_output_dir": "./tmp_output/RIIC/APN",
+    "apn_input_svn": {
+        "english":
+        {
+            "base": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/27_RIIC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1692ej0312-rx-riic.pdf",
+                "svn_revision": 35855
+            },
+            "modified": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/27_RIIC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1692ej0312-rx-riic.pdf",
+                "svn_revision": "latest"
+            }            
+        },
+        "japan":
+        {
+            "base": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/27_RIIC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1692jj0312-rx-riic.pdf",
+                "svn_revision": 35835
+            },
+            "modified": 
+            {
+                "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/27_RIIC_Module/RVC_PDF/%5B2027.01.29%5D/r01an1692jj0312-rx-riic.pdf",
+                "svn_revision": "latest"
+            } 
+        }
+    }
+  }

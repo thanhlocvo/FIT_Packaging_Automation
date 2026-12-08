@@ -1,0 +1,12 @@
+{
+    "source_module_path": "C:/Users/loc.vo-thanh/Desktop/SVN/FITModules_MP/20270129_1692_RIIC_v3_12/FITModules",
+    "output_dir": "./tmp_output/RIIC",
+    "module_info": {
+      "name": "riic",
+      "version": "3.12"
+    },
+    "APN": {
+      "english": "C:/Users/loc.vo-thanh/Desktop/SVN/ApplicationNote/27_RIIC_Module/RVC_PDF/[2027.01.29]/r01an1692ej0312-rx-riic.pdf",
+      "japan": "C:/Users/loc.vo-thanh/Desktop/SVN/ApplicationNote/27_RIIC_Module/RVC_PDF/[2027.01.29]/r01an1692jj0312-rx-riic.pdf"
+    }
+  }
