@@ -13,6 +13,7 @@ Write (refactor step 15), used by the svn_commit step (Refactor_Proposal.md §5.
     mirror_tree(build_dir, wc_dir)                      # wc content = build content
     client.sync(wc_dir)                                 # svn add "?" / svn rm "!"
     client.status(wc_dir)                               # [StatusEntry], for the review
+    client.switch(wc_dir, copied_url)                   # (step 16) after copy, keep changes
     client.commit(wc_dir, message)                      # -> new revision
 
 Every call runs with --non-interactive, a timeout and no console input, so a
@@ -209,6 +210,18 @@ class SvnClient:
         if not (dest / ".svn").is_dir():
             raise SvnError(f"svn checkout reported success but {dest} is not a working copy")
         return dest
+
+    def switch(self, wc: Path, url: str) -> None:
+        """
+        Point the working copy at url, keeping local changes. Used after
+        `copy`: the copy is identical to what was checked out, so nothing
+        comes in from the server and the local changes stay as they are.
+        """
+        self._run(["switch", "--quiet", url, self._local(wc)], CHECKOUT_TIMEOUT_SEC)
+
+    def url_of(self, wc: Path) -> str:
+        """The URL a working copy points at."""
+        return self._run(["info", "--show-item", "url", self._local(wc)], INFO_TIMEOUT_SEC).strip()
 
     def status(self, wc: Path) -> list[StatusEntry]:
         """
