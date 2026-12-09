@@ -26,12 +26,20 @@ from fit_release.steps import fetch, fitmodules_apn, zip_package
 
 STEP = "mp_update"
 
-# Readme section -> header line in Readme.txt
+# Readme section -> header line written to Readme.txt
 README_HEADERS = {
-    "FITModule": "SVN:",
+    "FITModule": "FITModules:",
     "APN": "APN:",
     "Demos": "Demos:",
     "Doxygen": "Doxygen:",
+}
+# Header names also recognised in older Readme files (compared without the ":").
+# A recognised header is rewritten to the README_HEADERS form.
+README_HEADER_ALIASES = {
+    "FITModule": ("FITModules", "FITModule", "SVN"),   # "SVN:" in older packages (e.g. DTC v4.70)
+    "APN": ("APN",),
+    "Demos": ("Demos",),
+    "Doxygen": ("Doxygen",),                           # "Doxygen" without ":" in RIIC v3.12
 }
 README_PEER_REVIEW_HEADER = "Link to Peer Review for MP Package:"
 README_REVISION_PREFIX = "Revision:"
@@ -80,10 +88,12 @@ def _replace_demo_zip(mp: Path, old_name: str, new_zip: Path) -> None:
 # --------------------------------------------------------------------------- #
 # 5. Readme.txt
 # --------------------------------------------------------------------------- #
-def _find_header(lines: list[str], header: str) -> int:
-    found = [i for i, line in enumerate(lines) if line.strip() == header]
+def _find_header(lines: list[str], header: str, aliases: tuple[str, ...] = ()) -> int:
+    names = {header.rstrip(":"), *aliases}
+    found = [i for i, line in enumerate(lines) if line.strip().removesuffix(":").rstrip() in names]
     if len(found) != 1:
-        raise MpUpdateError(f"Readme.txt: expected one '{header}' line, found {len(found)}")
+        accepted = " / ".join(f"'{n}:'" for n in sorted(names))
+        raise MpUpdateError(f"Readme.txt: expected one {accepted} line, found {len(found)}")
     return found[0]
 
 
@@ -106,7 +116,9 @@ def _set_line(lines: list[str], index: int, new_value: str, changes: list) -> No
 
 def update_readme_text(text: str, sources: dict, peer_review_link: str) -> tuple[str, list]:
     """
-    Readme layout, per section:   <Header>:
+    Readme layout, per section:   <Header>:    (FITModules: / APN: / Demos: / Doxygen:;
+                                                 older headers are rewritten, see
+                                                 README_HEADER_ALIASES)
                                   <svn_link>
                                   Revision: <number>
     and at the end:               Link to Peer Review for MP Package:
@@ -120,7 +132,8 @@ def update_readme_text(text: str, sources: dict, peer_review_link: str) -> tuple
 
     for section, header in README_HEADERS.items():
         print(f"  {header}")
-        header_idx = _find_header(lines, header)
+        header_idx = _find_header(lines, header, README_HEADER_ALIASES[section])
+        _set_line(lines, header_idx, header, changes)       # e.g. "SVN:" -> "FITModules:"
         link_idx = _next_non_empty(lines, header_idx + 1, header)
         _set_line(lines, link_idx, sources[section]["svn_link"], changes)
         rev_idx = _next_non_empty(lines, link_idx + 1, header)

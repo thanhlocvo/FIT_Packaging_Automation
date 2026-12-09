@@ -1,7 +1,7 @@
 """
 Load and check the single release JSON (Refactor_Proposal.md §3.2).
 
-    config = load_config("DTC_Config/DTC_v4_70.json")
+    config = load_config("Config/DTC_v4_70.json")
 
 Every problem in the file is collected and reported together in one
 ConfigError, before any step runs. Keys that start with "_" are ignored, so

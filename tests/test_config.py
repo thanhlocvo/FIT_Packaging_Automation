@@ -195,7 +195,7 @@ class InvalidConfigTests(ConfigTestCase):
 
 class RealConfigTests(unittest.TestCase):
     def test_dtc_v4_70_json_loads(self):
-        cfg = load_config(REPO / "DTC_Config" / "DTC_v4_70.json")
+        cfg = load_config(REPO / "Config" / "DTC_v4_70.json")
         self.assertEqual((cfg.module.name, cfg.module.version), ("dtc", "4.70"))
         self.assertEqual(cfg.source_mp_info["serial"], "1819")
 

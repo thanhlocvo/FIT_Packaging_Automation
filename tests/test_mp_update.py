@@ -73,12 +73,12 @@ class ReadmeTextTests(unittest.TestCase):
         new, changes = update_readme_text(text, self.SOURCES, "https://new/review")
         self.assertEqual(new, (
             "This package obtained from:\r\n\r\n"
-            "SVN:\r\nhttps://new/FITModule\r\nRevision: 10\r\n\r\n"
+            "FITModules:\r\nhttps://new/FITModule\r\nRevision: 10\r\n\r\n"
             "APN:\r\nhttps://new/APN\r\nRevision: 11\r\n\r\n"
             "Demos:\r\nhttps://new/Demos\r\nRevision: 12\r\n\r\n"
             "Doxygen:\r\nhttps://new/Doxygen\r\nRevision: 13\r\n\r\n"
             "Link to Peer Review for MP Package:\r\nhttps://new/review"))
-        self.assertEqual(len(changes), 9)
+        self.assertEqual(len(changes), 10)   # 9 values + "SVN:" -> "FITModules:"
 
     def test_lf_and_final_newline_kept(self):
         text = README.format(mp="https://mp", zip="a.zip").replace("\r\n", "\n") + "\n"
@@ -97,6 +97,23 @@ class ReadmeTextTests(unittest.TestCase):
         with self.assertRaises(MpUpdateError) as ctx:
             update_readme_text(text, self.SOURCES, PEER)
         self.assertIn("'Doxygen:'", str(ctx.exception))
+
+    def test_new_header_format(self):
+        # RIIC v3.12 Readme: "FITModules:" instead of "SVN:", "Doxygen" without ":"
+        text = (README.format(mp="https://mp", zip="a.zip")
+                .replace("SVN:", "FITModules:").replace("Doxygen:", "Doxygen"))
+        new, changes = update_readme_text(text, self.SOURCES, PEER)
+        self.assertIn("FITModules:\r\nhttps://new/FITModule\r\nRevision: 10\r\n", new)
+        self.assertIn("Doxygen:\r\nhttps://new/Doxygen\r\nRevision: 13\r\n", new)
+        self.assertIn({"old": "Doxygen", "new": "Doxygen:"}, changes)
+        self.assertNotIn("SVN:", new)
+
+    def test_old_and_new_header_together_stops(self):
+        text = README.format(mp="https://mp", zip="a.zip").replace(
+            "APN:", "FITModules:\r\nhttps://x\r\nRevision: 9\r\n\r\nAPN:")
+        with self.assertRaises(MpUpdateError) as ctx:
+            update_readme_text(text, self.SOURCES, PEER)
+        self.assertIn("found 2", str(ctx.exception))
 
 
 class MpUpdateTests(unittest.TestCase):
@@ -157,7 +174,7 @@ class MpUpdateTests(unittest.TestCase):
         # Readme per §3.3: no_update links derived from source_mp, FakeSvn revisions
         self.assertEqual(self.readme(out.name), (
             "This package obtained from:\r\n\r\n"
-            f"SVN:\r\n{url}/FITModules\r\nRevision: 35331\r\n\r\n"
+            f"FITModules:\r\n{url}/FITModules\r\nRevision: 35331\r\n\r\n"
             f"APN:\r\n{APN_URL}\r\nRevision: 36000\r\n\r\n"
             f"Demos:\r\n{url}/r01an1819xx0470-rx-dtc-dmac2.zip\r\nRevision: 35333\r\n\r\n"
             f"Doxygen:\r\n{url}/Doxygen\r\nRevision: 34325\r\n\r\n"
@@ -186,7 +203,7 @@ class MpUpdateTests(unittest.TestCase):
         with zipfile.ZipFile(out / "r01an1819xx0480-rx-dtc-dmac2.zip") as zf:
             self.assertIn("r01an1819xx0480-rx-dtc-dmac2/r_dtc_rx_v4.80_sbom.json", zf.namelist())
         readme = self.readme(out.name)
-        self.assertIn(f"SVN:\r\n{FITMODULES_URL}\r\nRevision: 36100\r\n", readme)
+        self.assertIn(f"FITModules:\r\n{FITMODULES_URL}\r\nRevision: 36100\r\n", readme)
         self.assertIn(f"Doxygen:\r\n{DOXYGEN_URL}\r\nRevision: 36200\r\n", readme)
         # Demos stays no_update: the source demo zip (old name) in the source MP folder
         self.assertIn(f"Demos:\r\n{url}/r01an1819xx0470-rx-dtc-dmac2.zip\r\nRevision: 35333\r\n", readme)

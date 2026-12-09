@@ -163,7 +163,7 @@ Validation rules, all checked before anything runs:
 
 | Readme section | Config value | Link written | Revision written |
 |---|---|---|---|
-| `SVN:` (FITModules) | link | `fitmodules.svn_link` | resolved `fitmodules.svn_revision` |
+| `FITModules:` (older packages: `SVN:`, rewritten to `FITModules:`) | link | `fitmodules.svn_link` | resolved `fitmodules.svn_revision` |
 | | `"no_update"` | `<source_mp.svn_link>/FITModules` | last-changed revision of that path (see note) |
 | `APN:` | always a link | `apn.svn_link` | resolved `apn.svn_revision` |
 | `Demos:` | link | `demos.svn_link` | resolved `demos.svn_revision` |
