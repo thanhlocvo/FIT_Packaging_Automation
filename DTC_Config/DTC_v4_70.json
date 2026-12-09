@@ -1,0 +1,27 @@
+{
+  "_comment": "DTC v4.70 release: only the APN changed. Format: Refactor_Proposal.md section 3.2",
+  "module": {
+    "name": "dtc",
+    "serial": "1819",
+    "version": "4.70",
+    "release_date": "20270129"
+  },
+  "source_mp": {
+    "svn_link": "https://172.29.68.10:8001/svn/usbdev/trunk/FITModules_MP/20270129_1819_DTC_v4_70",
+    "svn_revision": "latest"
+  },
+  "apn": {
+    "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D",
+    "svn_revision": "latest"
+  },
+  "apn_compare_base": {
+    "svn_link": "https://172.29.68.10:8001/svn/usbdev/branches/FIT_Development/02_Development/01_FIT_Module/ApplicationNote/10_DTC_Module/RVC_PDF/%5B2027.01.29%5D",
+    "svn_revision": 35287
+  },
+  "fitmodules": "no_update",
+  "demos": "no_update",
+  "doxygen": "no_update",
+  "peer_review_link": "https://jira.renesas.eu/confluence/spaces/ISDRXFITRDVRC/pages/363920045/Release+Review+Minutes_FIT_DTC_v4.70_2027-01-29",
+  "target_mp_parent": "https://172.29.68.10:8001/svn/usbdev/trunk/FITModules_MP",
+  "output_dir": "tmp_output/DTC"
+}

@@ -44,11 +44,13 @@ def version_code(version: str) -> str:
     return f"{int(major):02d}{minor}"
 
 
-def _check_serial(serial: str) -> str:
+def check_serial(serial: str) -> str:
+    """Return the serial if it is 4 digits ('1819')."""
     serial = str(serial).strip()
     if not _SERIAL_RE.match(serial):
         raise ValueError(f"serial must be 4 digits (e.g. \"1819\"), got {serial!r}")
     return serial
+
 
 
 def _check_lang(lang: str) -> tuple[str, ...]:
@@ -65,7 +67,7 @@ def apn_pdf_regex(serial: str, lang: str, version: str | None = None) -> re.Patt
     version : "4.70" to require that version; None to accept any 4-digit
               version code (used to find the old PDFs to remove)
     """
-    serial = _check_serial(serial)
+    serial = check_serial(serial)
     codes = "|".join(_check_lang(lang))
     vvvv = version_code(version) if version is not None else r"\d{4}"
     return re.compile(rf"^r01an{serial}(?:{codes}){vvvv}-.+\.pdf$", re.IGNORECASE)
@@ -145,7 +147,7 @@ def demo_zip_name(source_zip_name: str, serial: str, new_version: str) -> str:
         -> 'r01an1819xx0480-rx-dtc-dmac2.zip'
     The serial must match the source zip name.
     """
-    serial = _check_serial(serial)
+    serial = check_serial(serial)
     match = DEMO_ZIP_RE.match(Path(source_zip_name).name)
     if not match:
         raise ValueError(
@@ -198,7 +200,7 @@ def sbom_names(name: str, version: str) -> tuple[str, str]:
 def mp_folder_name(release_date: str, serial: str, name: str, version: str) -> str:
     """('20270129', '1819', 'dtc', '4.70') -> '20270129_1819_DTC_v4_70'."""
     release_date = check_release_date(release_date)
-    serial = _check_serial(serial)
+    serial = check_serial(serial)
     name = check_module_name(name).upper()
     version = check_version(version)
     return f"{release_date}_{serial}_{name}_v{version.replace('.', '_')}"
