@@ -6,12 +6,12 @@ import os
 import re
 import shutil
 import sys
-import tempfile
 import zipfile
 from pathlib import Path
 
 # Import the premade validation module for Step 6
 import SBOM_Validate
+from fit_release.workspace import temp_workspace
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -34,6 +34,12 @@ def parse_arguments() -> argparse.Namespace:
         "config_file",
         type=str,
         help="Path to the input .json configuration file.",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Open the temporary work folder in the file explorer and wait for "
+             "Enter before it is removed (also after an error).",
     )
 
     return parser.parse_args()
@@ -73,21 +79,16 @@ def load_config(json_path: str) -> dict:
     return data
 
 
-def step_1_and_2_copy_and_unzip(config: dict) -> tuple[Path, Path]:
+def step_1_and_2_copy_and_unzip(config: dict, temp_dir: Path) -> Path:
     """
-    Step 1: Copy path_zip_package source to temp work dir.
+    Step 1: Copy path_zip_package source to the temp work dir.
     Step 2: Unzip the zip file directly into the temp work dir.
+    Returns the extracted package folder.
     """
     zip_source_path = Path(config["path_zip_package"])
-    module_name = str(config["module_info"]["name"]).strip()
-    module_version = str(config["module_info"]["version"]).strip()
 
     if not zip_source_path.exists() or not zip_source_path.is_file():
         raise FileNotFoundError(f"Source package zip file not found: {zip_source_path}")
-
-    # Create temporary working directory
-    temp_dir = Path(tempfile.mkdtemp(prefix=f"apn_update_{module_name}_v{module_version}_"))
-    print(f"[INFO] Created temporary work directory: {temp_dir}")
 
     # Step 1: Copy zip source to tmp work dir
     dest_zip_path = temp_dir / zip_source_path.name
@@ -101,7 +102,7 @@ def step_1_and_2_copy_and_unzip(config: dict) -> tuple[Path, Path]:
     
     extracted_folder = temp_dir / zip_source_path.stem
     print(f"[INFO] Successfully extracted. Target folder path: {extracted_folder}")
-    return temp_dir, extracted_folder
+    return extracted_folder
 
 
 def step_3_update_fitmodules(extracted_folder: Path, config: dict) -> None:
@@ -440,34 +441,39 @@ def main() -> None:
         print(f"  - English APN Path   : {config['APN']['english']}")
         print(f"  - Japan APN Path     : {config['APN']['japan']}")
 
-        # Execute Steps 1 & 2: Copy and Unzip
-        temp_folder, extracted_folder = step_1_and_2_copy_and_unzip(config)
+        module_name = str(config["module_info"]["name"]).strip()
+        module_version = str(config["module_info"]["version"]).strip()
+        prefix = f"apn_update_{module_name}_v{module_version}_"
 
-        # Execute Step 3: Update FITModules & Delete old version folder
-        print("\n[STEP 3] Updating FITModules and cleaning up old version folder...")
-        step_3_update_fitmodules(extracted_folder, config)
+        # The work folder is always removed at the end, also after an error
+        with temp_workspace(prefix, debug=args.debug) as temp_folder:
+            # Execute Steps 1 & 2: Copy and Unzip
+            extracted_folder = step_1_and_2_copy_and_unzip(config, temp_folder)
 
-        # Execute Step 4: Update APN PDFs
-        step_4_update_apn(extracted_folder, config)
+            # Execute Step 3: Update FITModules & Delete old version folder
+            print("\n[STEP 3] Updating FITModules and cleaning up old version folder...")
+            step_3_update_fitmodules(extracted_folder, config)
 
-        # Execute Step 5.1 & 5.2: Calculate SHA256 and get timestamp
-        sha256_result = step_5_1_calculate_sha256(extracted_folder, config)
-        timestamp_result = step_5_2_get_current_timestamp()
+            # Execute Step 4: Update APN PDFs
+            step_4_update_apn(extracted_folder, config)
 
-        # Execute Step 5.3: Update SBOM JSON file
-        step_5_3_update_sbom_json(extracted_folder, config, timestamp_result, sha256_result)
+            # Execute Step 5.1 & 5.2: Calculate SHA256 and get timestamp
+            sha256_result = step_5_1_calculate_sha256(extracted_folder, config)
+            timestamp_result = step_5_2_get_current_timestamp()
 
-        # Execute Step 5.4: Update SBOM SPDX file
-        step_5_4_update_sbom_spdx(extracted_folder, config, timestamp_result, sha256_result)
+            # Execute Step 5.3: Update SBOM JSON file
+            step_5_3_update_sbom_json(extracted_folder, config, timestamp_result, sha256_result)
 
-        # Execute Step 6: Validate and check conformance of SBOM files
-        step_6_check_sbom(extracted_folder, config, debug=True)
+            # Execute Step 5.4: Update SBOM SPDX file
+            step_5_4_update_sbom_spdx(extracted_folder, config, timestamp_result, sha256_result)
 
-        # Execute Steps 7 & 8: Re-zip package and copy to output directory
-        final_zip_output = step_7_and_8_rezip_and_export(temp_folder, extracted_folder, config)
+            # Execute Step 6: Validate and check conformance of SBOM files
+            step_6_check_sbom(extracted_folder, config, debug=True)
+
+            # Execute Steps 7 & 8: Re-zip package and copy to output directory
+            final_zip_output = step_7_and_8_rezip_and_export(temp_folder, extracted_folder, config)
 
         print(f"\n[SUCCESS] All steps (1 through 8) completed successfully!")
-        print(f"Temporary work directory : {temp_folder}")
         print(f"Final Exported Package   : {final_zip_output}")
         print(f"Checksum Result          : {sha256_result}")
         print(f"Timestamp Result         : {timestamp_result}")

@@ -3,9 +3,10 @@ import json
 import os
 import shutil
 import sys
-import tempfile
 import zipfile
 from pathlib import Path
+
+from fit_release.workspace import temp_workspace
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -33,6 +34,12 @@ def parse_arguments() -> argparse.Namespace:
             "(with 'name' and 'version'), 'APN' (with 'english' and 'japan'), "
             "'source_module_path', and 'output_dir'."
         ),
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Open the temporary work folder in the file explorer and wait for "
+             "Enter before it is removed (also after an error).",
     )
 
     return parser.parse_args()
@@ -72,21 +79,15 @@ def load_config(json_path: str) -> dict:
     return data
 
 
-def copy_fitmodules_to_temp(config: dict) -> Path:
+def copy_fitmodules_to_temp(config: dict, temp_dir: Path) -> Path:
     """
-    Step 1: Dynamically copy all files and folders from source_module_path 
-    to a temporary folder to handle varying module contents.
+    Step 1: Dynamically copy all files and folders from source_module_path
+    to the temporary work folder to handle varying module contents.
     """
     source_dir = Path(config["source_module_path"])
-    module_name = str(config["module_info"]["name"]).strip()
-    module_version = str(config["module_info"]["version"]).strip()
 
     if not source_dir.is_dir():
         raise NotADirectoryError(f"Source module path does not exist or is not a directory: {source_dir}")
-
-    # Create temporary directory
-    temp_dir = Path(tempfile.mkdtemp(prefix=f"fitmodules_{module_name}_v{module_version}_"))
-    print(f"[INFO] Created temporary folder: {temp_dir}")
 
     # Copy all items present in the source directory
     items_copied = 0
@@ -252,31 +253,33 @@ def main() -> None:
         print(f"  - English APN Path   : {config['APN']['english']}")
         print(f"  - Japan APN Path     : {config['APN']['japan']}")
 
-        # Step 1: Copy source files to temporary folder
-        print("\n[STEP 1] Copying FIT module files to temporary directory...")
-        temp_folder = copy_fitmodules_to_temp(config)
+        module_name = str(config["module_info"]["name"]).strip()
+        module_version = str(config["module_info"]["version"]).strip()
+        prefix = f"fitmodules_{module_name}_v{module_version}_"
 
-        # Step 2: Remove the .zip file from the temporary directory
-        print("\n[STEP 2] Removing module .zip file...")
-        remove_zip_file(temp_folder, config)
-        
-        # Step 3: Update documentation PDFs (English and Japanese)
-        print("\n[STEP 3] Updating documentation PDF files...")
-        update_pdfs(temp_folder, config)
+        # The work folder is always removed at the end, also after an error
+        with temp_workspace(prefix, debug=args.debug) as temp_folder:
+            # Step 1: Copy source files to temporary folder
+            print("\n[STEP 1] Copying FIT module files to temporary directory...")
+            copy_fitmodules_to_temp(config, temp_folder)
 
-        # Step 4: Zip contents inside the base version folder into the .zip file
-        print("\n[STEP 4] Zipping contents of base version folder...")
-        zip_module_contents(temp_folder, config)
+            # Step 2: Remove the .zip file from the temporary directory
+            print("\n[STEP 2] Removing module .zip file...")
+            remove_zip_file(temp_folder, config)
 
-        # Step 5: Export everything from temp directory to output_dir/FITModules
-        print("\n[STEP 5] Exporting files to output directory...")
-        final_output_path = export_to_output_dir(temp_folder, config)
+            # Step 3: Update documentation PDFs (English and Japanese)
+            print("\n[STEP 3] Updating documentation PDF files...")
+            update_pdfs(temp_folder, config)
+
+            # Step 4: Zip contents inside the base version folder into the .zip file
+            print("\n[STEP 4] Zipping contents of base version folder...")
+            zip_module_contents(temp_folder, config)
+
+            # Step 5: Export everything from temp directory to output_dir/FITModules
+            print("\n[STEP 5] Exporting files to output directory...")
+            final_output_path = export_to_output_dir(temp_folder, config)
 
         print(f"\n[SUCCESS] All steps complete! Output located at: {final_output_path}")
-        
-        # Cleanup: Remove the temporary folder
-        shutil.rmtree(temp_folder)
-        print(f"[CLEANUP] Removed temporary directory: {temp_folder}")
 
     except Exception as e:
         print(f"\n[ERROR] {e}", file=sys.stderr)
