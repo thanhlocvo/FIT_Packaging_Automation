@@ -24,8 +24,9 @@ def parse_arguments() -> argparse.Namespace:
         ),
         epilog=(
             "Example usage:\n"
-            "  python update_apn_package.py config.json\n"
-            "  python update_apn_package.py -h"
+            "  python Zip_Package_Update.py DTC_Config/Zip_Package_Update_DTC.json\n"
+            "  python Zip_Package_Update.py DTC_Config/Zip_Package_Update_DTC.json --sbom-show-browser\n"
+            "  python Zip_Package_Update.py -h"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -40,6 +41,12 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="Open the temporary work folder in the file explorer and wait for "
              "Enter before it is removed (also after an error).",
+    )
+    parser.add_argument(
+        "--sbom-show-browser",
+        action="store_true",
+        help="Show the browser window during SBOM validation and the NTIA "
+             "conformance check (step 6). Default: run without a window.",
     )
 
     return parser.parse_args()
@@ -352,12 +359,13 @@ def step_5_4_update_sbom_spdx(extracted_folder: Path, config: dict, timestamp: s
     print(f"[INFO] Successfully updated SBOM SPDX file: {spdx_path.name}")
 
 
-def step_6_check_sbom(extracted_folder: Path, config: dict, debug: bool = False) -> None:
+def step_6_check_sbom(extracted_folder: Path, config: dict, show_browser: bool = False) -> None:
     """
     Step 6: Check SBOM files using the imported SBOM_Validate module.
     - Validates both JSON and SPDX Tag-Value SBOM files.
     - Runs NTIA conformance checks.
     - Uses output_dir/SBOM_validate_capture as sbom_result_image_dir.
+    - show_browser: show the browser window (--sbom-show-browser).
     """
     module_name = str(config["module_info"]["name"]).strip()
     module_version = str(config["module_info"]["version"]).strip()
@@ -379,11 +387,11 @@ def step_6_check_sbom(extracted_folder: Path, config: dict, debug: bool = False)
 
     # 1. Run validation check
     print("\n--- Running validate_sbom ---")
-    SBOM_Validate.validate_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=debug)
+    SBOM_Validate.validate_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=show_browser)
 
     # 2. Run NTIA conformance check
     print("\n--- Running conformance_check_sbom ---")
-    SBOM_Validate.conformance_check_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=debug)
+    SBOM_Validate.conformance_check_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=show_browser)
     
     print(f"[SUCCESS] Step 6: SBOM validation and conformance checks passed successfully!")
 
@@ -468,7 +476,7 @@ def main() -> None:
             step_5_4_update_sbom_spdx(extracted_folder, config, timestamp_result, sha256_result)
 
             # Execute Step 6: Validate and check conformance of SBOM files
-            step_6_check_sbom(extracted_folder, config, debug=True)
+            step_6_check_sbom(extracted_folder, config, show_browser=args.sbom_show_browser)
 
             # Execute Steps 7 & 8: Re-zip package and copy to output directory
             final_zip_output = step_7_and_8_rezip_and_export(temp_folder, extracted_folder, config)
