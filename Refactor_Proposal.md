@@ -60,14 +60,18 @@ CLI:
 
 ```
 python fit_release.py DTC_Config/DTC_v4_70.json                       # fetch -> build -> output folder
-python fit_release.py DTC_Config/DTC_v4_70.json --only zip_package    # run one step (debugging)
-python fit_release.py DTC_Config/DTC_v4_70.json --from mp_update      # resume from a step
+python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc   # keep the work files in ws/dtc
+python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc --only zip_package   # run one step again
+python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc --from mp_update     # resume from a step
+python fit_release.py DTC_Config/DTC_v4_70.json --only fetch          # fetch needs no earlier step
 python fit_release.py DTC_Config/DTC_v4_70.json --compare             # also run APN comparison (browser visible)
 python fit_release.py DTC_Config/DTC_v4_70.json --compare --compare-headless   # APN comparison, no browser window
 python fit_release.py DTC_Config/DTC_v4_70.json --sbom-show-browser   # visible browser for SBOM validation
 python fit_release.py DTC_Config/DTC_v4_70.json --debug               # pause with explorer before cleanup
 python fit_release.py DTC_Config/DTC_v4_70.json --commit              # build, show svn status, confirm, commit
 ```
+
+Workspace (added in step 9): without `--workspace`, each run uses a temp folder that is removed at the end, so `--only` / `--from` can only start at a step whose earlier steps run in the same command (`--only fetch`). With `--workspace DIR` the folder is kept, and a state file records which steps finished, so later runs can continue with `--from` / `--only`. A changed config file is detected and refused.
 
 Browser flags:
 
