@@ -385,7 +385,7 @@ def step_6_check_sbom(extracted_folder: Path, config: dict, debug: bool = False)
     print("\n--- Running conformance_check_sbom ---")
     SBOM_Validate.conformance_check_sbom(sbom_json_path, sbom_spdx_path, sbom_result_image_dir, debug=debug)
     
-    print(f"[SUCCESS] Step 6: SBOM validation and conformance checks passed successfully![cite: 1]")
+    print(f"[SUCCESS] Step 6: SBOM validation and conformance checks passed successfully!")
 
 
 def step_7_and_8_rezip_and_export(temp_dir: Path, extracted_folder: Path, config: dict) -> Path:
