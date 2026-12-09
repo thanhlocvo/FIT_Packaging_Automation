@@ -346,6 +346,8 @@ Why the old scripts are edited even though they are replaced later (decided in r
 | 17 | `apn_compare` step, ported from `APN_Comparison.py`. Runs only with `--compare`. Browser visible by default, hidden with `--compare-headless`. | `fit_release/steps/apn_compare.py` | `--compare` on DTC gives 2 Draftable links in `run_report.json`. Repeat with `--compare-headless`. |
 | 18 | Convert the RIIC and SCI configs, run each, then remove the old scripts and per-step configs. Update `AGENT.md` / usage notes. | `RIIC_Config/`, `SCI_Config/`, old scripts | Full run per module. The old files are deleted **only after you approve the runs.** |
 
+**Step 18 as done:** the RIIC and SCI conversion was skipped (your decision), so their old configs in `RIIC_Config/` and `SCI_Config/` are kept as the source for a later conversion. The old scripts, `APN_Draftable.py` and the old DTC per-step configs were removed. `SBOM_Validate.py` moved to `fit_release/sbom_validate.py`. Usage notes are in `README.md`.
+
 **What I need from you before certain steps:**
 - **Step 10:** confirm the DTC `source_mp` link I should use, since the reference folder is a local copy.
 - **Step 16:** an SVN sandbox path where test commits are allowed.

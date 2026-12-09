@@ -1,5 +1,5 @@
 """
-Tests for SBOM_Validate.py. A fake Playwright replaces the real browser,
+Tests for fit_release/sbom_validate.py. A fake Playwright replaces the real browser,
 so nothing is uploaded to the SPDX website.
 """
 
@@ -10,12 +10,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import SBOM_Validate
-from SBOM_Validate import SbomValidationError, conformance_check_sbom, validate_sbom
+from fit_release import sbom_validate as SBOM_Validate
+from fit_release.sbom_validate import SbomValidationError, conformance_check_sbom, validate_sbom
 
 
 # --------------------------------------------------------------------------- #
-# Fake Playwright: only the calls SBOM_Validate.py makes
+# Fake Playwright: only the calls sbom_validate.py makes
 # --------------------------------------------------------------------------- #
 class FakeLocator:
     def __init__(self, page, selector):

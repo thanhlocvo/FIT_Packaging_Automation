@@ -1,3 +1,7 @@
+> **Note:** the scripts specified below (FITModules creation, demo zip creation, SBOM validation)
+> are now steps of `fit_release.py`. See [README.md](README.md) for usage. This file is kept as the
+> original specification.
+
 # General script rules:
 1. Use argparse for argument parsing.
 2. Have -h option to explain what the script does, how to use the script.

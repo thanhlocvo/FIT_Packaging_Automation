@@ -207,9 +207,9 @@ def _update_sbom(package: Path, name: str, version: str, checksum: str, created:
 # 7. validation (replaceable in tests: no upload to the SPDX website)
 # --------------------------------------------------------------------------- #
 def validate_sbom_files(json_path: Path, spdx_path: Path, image_dir: Path, show_browser: bool) -> None:
-    import SBOM_Validate  # needs playwright; imported only when validating
-    SBOM_Validate.validate_sbom(str(json_path), str(spdx_path), str(image_dir), debug=show_browser)
-    SBOM_Validate.conformance_check_sbom(str(json_path), str(spdx_path), str(image_dir), debug=show_browser)
+    from fit_release import sbom_validate  # needs playwright; imported only when validating
+    sbom_validate.validate_sbom(str(json_path), str(spdx_path), str(image_dir), debug=show_browser)
+    sbom_validate.conformance_check_sbom(str(json_path), str(spdx_path), str(image_dir), debug=show_browser)
 
 
 # --------------------------------------------------------------------------- #

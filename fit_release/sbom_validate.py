@@ -1,6 +1,11 @@
+"""
+SBOM validation on the SPDX online tools (was SBOM_Validate.py), used by the
+zip_package step: validate_sbom() and conformance_check_sbom() raise
+SbomValidationError when a file is not valid / not NTIA conformant.
+"""
+
 import os
 import re
-import sys
 from playwright.sync_api import Playwright, sync_playwright
 
 # --- Module Constants / Macros ---
@@ -161,19 +166,3 @@ def conformance_check_sbom(sbom_json_path: str, sbom_spdx_path: str, sbom_result
         finally:
             context.close()
             browser.close()
-
-
-if __name__ == "__main__":
-    json_path = "./tmp_output/r01an1819xx0470-rx-dtc-dmac2/r_dtc_rx_v4.70_sbom.json"
-    spdx_path = "./tmp_output/r01an1819xx0470-rx-dtc-dmac2/r_dtc_rx_v4.70_sbom.spdx"
-    output_dir = "./sbom_result_image_dir"
-
-    try:
-        # Run Validate function
-        validate_sbom(json_path, spdx_path, output_dir, debug=True)
-
-        # Run Conformance Checker function
-        conformance_check_sbom(json_path, spdx_path, output_dir, debug=True)
-    except Exception as exc:
-        print(f"[FAIL] {exc}", file=sys.stderr)
-        sys.exit(1)
