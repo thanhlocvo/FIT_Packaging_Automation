@@ -14,12 +14,15 @@ It replaces the old scripts `FITModules_APN_Update.py`, `Zip_Package_Update.py`,
 ## Usage
 
 ```
-python fit_release.py DTC_Config/DTC_v4_70.json                      # build into output_dir, no commit
-python fit_release.py DTC_Config/DTC_v4_70.json --commit             # build, show the SVN changes, type "yes", commit
-python fit_release.py DTC_Config/DTC_v4_70.json --compare            # also compare the APN PDFs on Draftable
-python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc   # keep the work files
-python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc --from zip_package   # re-run from a step
+python fit_release.py Config/DTC_v4_70.json                      # build into output_dir, no SVN commit
+python fit_release.py Config/DTC_v4_70.json --commit             # build, show the SVN changes, type "yes", commit
+python fit_release.py Config/DTC_v4_70.json --compare            # also compare the APN PDFs on Draftable
+python fit_release.py Config/DTC_v4_70.json --workspace ws/dtc   # keep the work files
+python fit_release.py Config/DTC_v4_70.json --workspace ws/dtc --from zip_package   # re-run from a step
+python fit_release.py Config/DTC_v4_70.json --workspace ws/dtc --only svn_commit    # only show the SVN changes
 ```
+
+Without `--commit`, the run ends after `mp_update`. It doesn't check out from SVN at all.
 
 `python fit_release.py -h` lists every option.
 
@@ -32,7 +35,7 @@ python fit_release.py DTC_Config/DTC_v4_70.json --workspace ws/dtc --from zip_pa
 | `fitmodules_apn` | Puts the new APN PDFs into the module and rebuilds `r_<name>_rx_v<ver>.zip`. |
 | `zip_package` | Rebuilds the demo zip: module files, APN PDFs, FITDemos (when linked), and SBOM checksum and date. Validates the SBOM online. |
 | `mp_update` | Builds the FITModules_MP folder: FITModules, Doxygen (when linked), demo zip and `Readme.txt`. Copies it to `output_dir`. |
-| `svn_commit` | Shows the `svn copy` and `svn status` that a commit would do. Writes to SVN only with `--commit`, after you type `yes`. |
+| `svn_commit` | Only with `--commit`. Checks out `source_mp`, puts the build into that working copy, and shows the `svn copy` and `svn status` of the commit. Writes to SVN after you type `yes`. `--only svn_commit` without `--commit` shows the changes and stops (dry run). |
 
 ## Output
 
@@ -45,7 +48,7 @@ All output goes to `output_dir` from the JSON:
 
 ## Release JSON
 
-The full format is in Refactor_Proposal.md §3.2, and [DTC_Config/DTC_v4_70.json](DTC_Config/DTC_v4_70.json) is an example. In short:
+The full format is in Refactor_Proposal.md §3.2, and [Config/DTC_v4_70.json](Config/DTC_v4_70.json) is an example. In short:
 
 | Key | Value |
 |---|---|

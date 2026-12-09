@@ -35,8 +35,12 @@ PREREQUISITES = {
     "svn_commit": ("fetch", "fitmodules_apn", "zip_package", "mp_update"),
 }
 
-# Steps that only run when asked for
-OPTIONAL_STEPS = {"apn_compare": "--compare"}
+# Steps that only run when asked for: step -> (command line flag, Options attribute).
+# --only <step> runs one anyway (svn_commit without --commit: dry run, the plan only).
+OPTIONAL_STEPS = {
+    "apn_compare": ("--compare", "compare"),
+    "svn_commit": ("--commit", "commit"),
+}
 
 STATE_FILE = ".fit_release_state.json"
 
@@ -94,11 +98,12 @@ def select_steps(options: Options) -> list[str]:
     check_options(options)
     if options.only:
         return [options.only]
-    steps = [s for s in STEP_ORDER if s not in OPTIONAL_STEPS or options.compare]
+    steps = [s for s in STEP_ORDER
+             if s not in OPTIONAL_STEPS or getattr(options, OPTIONAL_STEPS[s][1])]
     if options.from_step:
         if options.from_step not in steps:
             raise RunError(f"--from {options.from_step}: this step only runs with "
-                           f"{OPTIONAL_STEPS[options.from_step]}")
+                           f"{OPTIONAL_STEPS[options.from_step][0]}")
         steps = steps[steps.index(options.from_step):]
     return steps
 

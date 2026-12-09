@@ -32,23 +32,33 @@ class FakeSteps(dict):
 
 
 class SelectStepsTests(unittest.TestCase):
-    def test_default_skips_optional_compare(self):
+    def test_default_skips_optional_steps(self):
         self.assertEqual(select_steps(Options()),
-                         ["fetch", "fitmodules_apn", "zip_package", "mp_update", "svn_commit"])
+                         ["fetch", "fitmodules_apn", "zip_package", "mp_update"])
 
     def test_compare_adds_apn_compare(self):
-        self.assertEqual(select_steps(Options(compare=True))[:2], ["fetch", "apn_compare"])
+        self.assertEqual(select_steps(Options(compare=True)),
+                         ["fetch", "apn_compare", "fitmodules_apn", "zip_package", "mp_update"])
+
+    def test_commit_adds_svn_commit(self):
+        self.assertEqual(select_steps(Options(commit=True)),
+                         ["fetch", "fitmodules_apn", "zip_package", "mp_update", "svn_commit"])
+        self.assertEqual(select_steps(Options(commit=True, compare=True))[-1], "svn_commit")
 
     def test_only_and_from(self):
         self.assertEqual(select_steps(Options(only="zip_package")), ["zip_package"])
-        self.assertEqual(select_steps(Options(from_step="zip_package")),
+        self.assertEqual(select_steps(Options(from_step="zip_package")), ["zip_package", "mp_update"])
+        self.assertEqual(select_steps(Options(from_step="zip_package", commit=True)),
                          ["zip_package", "mp_update", "svn_commit"])
+        # --only svn_commit without --commit: the step runs as a dry run
+        self.assertEqual(select_steps(Options(only="svn_commit")), ["svn_commit"])
 
     def test_invalid_combinations(self):
         for opts in (Options(only="fetch", from_step="fetch"),
                      Options(yes=True),
                      Options(compare_headless=True),
                      Options(from_step="apn_compare"),
+                     Options(from_step="svn_commit"),
                      Options(only="nope")):
             with self.subTest(opts=opts), self.assertRaises(RunError):
                 select_steps(opts)
@@ -82,10 +92,10 @@ class RunTests(unittest.TestCase):
     def test_full_run_in_temp_workspace(self):
         steps = FakeSteps()
         run(self.config, Options(), steps=steps, svn=object())
-        self.assertEqual(steps.ran, ["fetch", "fitmodules_apn", "zip_package", "mp_update", "svn_commit"])
+        self.assertEqual(steps.ran, ["fetch", "fitmodules_apn", "zip_package", "mp_update"])
         rep = self.report()
         self.assertEqual(rep["status"], "ok")
-        self.assertEqual([s["status"] for s in rep["steps"]], ["ok"] * 5)
+        self.assertEqual([s["status"] for s in rep["steps"]], ["ok"] * 4)
         self.assertFalse(rep["workspace"]["kept"])
         self.assertFalse(Path(rep["workspace"]["path"]).exists())  # temp workspace removed
 
@@ -123,7 +133,7 @@ class RunTests(unittest.TestCase):
 
         second = FakeSteps()
         run(self.config, Options(workspace=ws, from_step="zip_package"), steps=second, svn=object())
-        self.assertEqual(second.ran, ["zip_package", "mp_update", "svn_commit"])
+        self.assertEqual(second.ran, ["zip_package", "mp_update"])
         self.assertTrue((ws / "fetch" / "done.txt").exists())  # earlier result kept
 
     def test_rerun_clears_step_folder_and_later_steps(self):

@@ -57,7 +57,7 @@ The order is set by `STEP_ORDER` in [runner.py](fit_release/runner.py):
 | `fitmodules_apn` | `fetch` | `FITModules/` with the new APN PDFs and the rebuilt `r_<name>_rx_v<ver>.zip` |
 | `zip_package` | `fetch`, `fitmodules_apn` | The new demo zip, with the SBOM updated and validated |
 | `mp_update` | `fetch`, `fitmodules_apn`, `zip_package` | The new FITModules_MP folder, also copied to `output_dir` |
-| `svn_commit` | all above except `apn_compare` | An SVN working copy and the commit plan; it commits only with `--commit` |
+| `svn_commit` (only with `--commit`) | all above except `apn_compare` | An SVN working copy, the commit plan and the commit. `--only svn_commit` without `--commit` stops after the plan (dry run). |
 
 The dependencies are listed in `PREREQUISITES` in [runner.py](fit_release/runner.py). With `--from` or `--only`, the runner checks the state file in `--workspace` and refuses to start if an earlier step has not finished there. When a step runs again, its folder is cleared and every later step is marked as not done.
 
@@ -182,6 +182,6 @@ Tests live in `tests/`, one `test_<module>.py` per module. Run them with `python
 
 1. Create `fit_release/steps/<name>.py` with `run(ctx)`. Write files only under `ctx.step_dir("<name>")` or `ctx.config.output_dir`.
 2. Register it in `STEPS` in [steps/__init__.py](fit_release/steps/__init__.py).
-3. In [runner.py](fit_release/runner.py), add it to `STEP_ORDER` and `PREREQUISITES`. If it runs only on request, also add it to `OPTIONAL_STEPS` and add the option flag in [fit_release.py](fit_release.py).
+3. In [runner.py](fit_release/runner.py), add it to `STEP_ORDER` and `PREREQUISITES`. If it runs only on request, also add it to `OPTIONAL_STEPS` (step → flag and `Options` attribute), add the field to `Options`, and add the flag in [fit_release.py](fit_release.py).
 4. If a later step needs its output, add a small helper like `output_dir(ctx)`.
 5. Add `tests/test_<name>.py`.

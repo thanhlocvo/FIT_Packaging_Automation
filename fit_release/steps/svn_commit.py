@@ -1,6 +1,7 @@
 """
 Step "svn_commit": put the new FITModules_MP folder into SVN
-(Refactor_Proposal.md §5.2). Dry run unless --commit is given.
+(Refactor_Proposal.md §5.2). Runs only with --commit. `--only svn_commit`
+without --commit is a dry run: steps 1-3 only (the plan), nothing written.
 
 Target: <target_mp_parent>/<new MP folder name>
 
@@ -95,7 +96,7 @@ def run(ctx) -> None:
                                            "svn_add": len(added), "svn_delete": len(deleted)})
 
     if not ctx.options.commit:
-        print("  dry run: nothing written to SVN (use --commit to commit)")
+        print("  dry run (--only svn_commit without --commit): nothing written to SVN")
         ctx.report.add("svn_commit", "mode", "dry run")
         return
     ctx.report.add("svn_commit", "mode", "commit")
