@@ -11,6 +11,7 @@ from pathlib import Path
 
 # Import the premade validation module for Step 6
 import SBOM_Validate
+from fit_release import naming
 from fit_release.workspace import temp_workspace
 
 
@@ -164,36 +165,36 @@ def step_4_update_apn(extracted_folder: Path, config: dict) -> None:
     Step 4: Update APN documentation PDFs.
     - Removes existing English and Japanese application note PDFs.
     - Copies the new APN PDFs from config['APN']['english'] and config['APN']['japan'].
-    """
-    en_src = Path(config["APN"]["english"])
-    ja_src = Path(config["APN"]["japan"])
 
-    # Supports patterns like ej/es for English and jj/js for Japanese
+    APN PDFs are matched exactly: r01an<serial>(ej|es)<vvvv>-*.pdf (English) and
+    r01an<serial>(jj|js)<vvvv>-*.pdf (Japanese). The serial comes from the demo
+    zip name. Old PDFs are removed whatever their version code is.
+    """
+    serial = naming.serial_from_demo_zip(Path(config["path_zip_package"]).name)
+
     language_mapping = {
-        "English": {
-            "src": en_src,
-            "patterns": ["*ej*.pdf", "*es*.pdf"]
-        },
-        "Japanese": {
-            "src": ja_src,
-            "patterns": ["*jj*.pdf", "*js*.pdf"]
-        }
+        "English": ("english", Path(config["APN"]["english"])),
+        "Japanese": ("japan", Path(config["APN"]["japan"])),
     }
 
     print("\n[STEP 4] Updating Application Note (APN) PDFs...")
-    for lang_name, info in language_mapping.items():
-        src_path = info["src"]
-        patterns = info["patterns"]
-
+    for lang_name, (lang, src_path) in language_mapping.items():
         if not src_path.exists() or not src_path.is_file():
             print(f"[WARNING] {lang_name} APN source file not found: {src_path}")
             continue
 
-        # 1. Delete old matching PDF(s) in the extracted folder root for any of the patterns
-        for pattern in patterns:
-            for old_pdf in extracted_folder.glob(pattern):
-                print(f"[DELETE PDF] Removing old {lang_name} PDF: {old_pdf.name}")
-                old_pdf.unlink()
+        # The source must be an APN PDF of this module and language
+        if not naming.apn_pdf_regex(serial, lang).match(src_path.name):
+            codes = "/".join(naming.APN_LANG_CODES[lang])
+            raise ValueError(
+                f"{lang_name} APN source '{src_path.name}' is not named "
+                f"r01an{serial}<{codes}><vvvv>-*.pdf. Check config['APN']['{lang}']."
+            )
+
+        # 1. Delete old APN PDF(s) of this language in the extracted folder root
+        for old_pdf in naming.find_apn_pdfs(extracted_folder, serial, lang):
+            print(f"[DELETE PDF] Removing old {lang_name} PDF: {old_pdf.name}")
+            old_pdf.unlink()
 
         # 2. Copy new PDF file into the extracted folder root
         dest_pdf = extracted_folder / src_path.name
